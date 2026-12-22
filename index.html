@@ -58,6 +58,10 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .div{height:.5px;background:var(--border);margin:1rem 0;}
 .tg{width:38px;height:21px;border-radius:11px;background:var(--border-strong);border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
 .tg.on{background:var(--accent);}.tg::after{content:'';position:absolute;width:15px;height:15px;background:white;border-radius:50%;top:3px;left:3px;transition:left .2s;}.tg.on::after{left:20px;}
+.pv-row{display:grid;grid-template-columns:minmax(180px,3fr) 70px 110px 120px 120px 34px;gap:6px;margin-bottom:6px;align-items:center;}
+.pv-row input{width:100%;padding:7px 8px;border:.5px solid var(--border-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;}
+.pv-c{font-family:'DM Mono',monospace;font-size:12px;text-align:right;color:var(--muted);}
+.pv-head{display:grid;grid-template-columns:minmax(180px,3fr) 70px 110px 120px 120px 34px;gap:6px;font-size:11px;color:var(--muted);margin-bottom:4px;}
 .st{width:100%;font-size:13px;border-collapse:collapse;}.st td{padding:5px 0;}.st td:last-child{text-align:right;font-weight:500;font-family:'DM Mono',monospace;}
 .st tr.tot td{border-top:.5px solid var(--border);padding-top:10px;font-weight:600;font-size:14px;}
 .tr{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;}.tr.big{font-weight:500;font-size:15px;border-top:.5px solid var(--border);padding-top:10px;margin-top:4px;}
@@ -146,6 +150,11 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 
 <!-- COTIZADOR -->
 <div class="page" id="p-cotizador">
+  <div class="tab-bar" id="cot-tabs">
+    <button class="tab-btn active" id="cot-tab-serv" onclick="cotTab('serv',this)">Servicios de ingeniería</button>
+    <button class="tab-btn" id="cot-tab-prod" onclick="cotTab('prod',this)">Venta de productos</button>
+  </div>
+  <div id="cot-serv">
   <div class="ph"><div><div class="pt">Nueva cotización</div><div class="ps">Precio en USD o ARS</div></div>
     <div style="display:flex;gap:8px;"><button class="btn" onclick="expCotiz()">Exportar .txt</button><button class="btn btn-p" onclick="guardarCotiz()">Guardar</button></div>
   </div>
@@ -188,6 +197,55 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="metrics" style="grid-template-columns:repeat(2,1fr);margin-top:10px;"><div class="metric"><div class="ml" id="lbl-iva-c">IVA (21%)</div><div class="mv amber" id="r-iva">$0</div></div><div class="metric"><div class="ml">Precio con IVA</div><div class="mv blue" id="r-coniva">$0</div></div></div>
     <div class="metric" style="margin-top:10px;border:.5px solid rgba(45,106,79,.3);"><div class="ml">Utilidad estimada</div><div class="mv green" id="r-util">$0</div></div>
   </div>
+  </div>
+  <div id="cot-prod" style="display:none;">
+    <div class="ph"><div><div class="pt">Venta de productos</div><div class="ps">Precio calculado con impuestos, margen y comisión; la oferta sale sin los costos internos</div></div>
+      <div style="display:flex;gap:8px;"><button class="btn" onclick="pvNueva()">Nueva</button><button class="btn" onclick="pvGuardar()">Guardar</button><button class="btn btn-p" onclick="pvGenerar()">Generar oferta</button></div>
+    </div>
+    <div class="card"><div class="ct">Datos de la oferta</div>
+      <div class="fg g2"><div class="f"><label>Cliente</label><input id="pv-cliente" type="text" placeholder="Ej: Empresa SA"></div><div class="f"><label>Referencia / título</label><input id="pv-nombre" type="text" placeholder="Ej: Provisión de materiales eléctricos"></div></div>
+      <div class="fg g3"><div class="f"><label>Validez (días)</label><input id="pv-validez" type="number" min="1" value="15"></div><div class="f"><label>Plazo de entrega</label><input id="pv-plazo" type="text" value="A convenir"></div><div class="f"><label>Forma de pago</label><input id="pv-pago" type="text"></div></div>
+      <div class="f"><label>Observaciones (salen en la oferta)</label><textarea id="pv-obs" rows="2" style="width:100%;padding:8px 10px;border:.5px solid var(--border-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;"></textarea></div>
+    </div>
+    <div class="card"><div class="ct">Moneda</div>
+      <div class="fg g4">
+        <div class="f"><label>Cotizar al cliente en</label><select id="pv-moneda" onchange="pvOnMoneda()"><option value="USD">Dólares (USD)</option><option value="ARS">Pesos (ARS)</option></select></div>
+        <div class="f"><label>Costos cargados en</label><select id="pv-costomon" onchange="pvCalc()"><option value="ARS">Pesos (ARS)</option><option value="USD">Dólares (USD)</option></select></div>
+        <div class="f"><label>TC oficial ($/USD)</label><input type="number" id="pv-tc" min="1" step="0.01" oninput="pvCalc()"></div>
+        <div class="f"><label>Los costos son</label><select id="pv-ivamode" onchange="pvCalc()"><option value="sin">Sin IVA</option><option value="con_credito">Con IVA (Factura A, crédito fiscal)</option><option value="con_costo">Con IVA (sin crédito, es costo)</option></select></div>
+      </div>
+    </div>
+    <div class="card"><div class="ct">Productos</div>
+      <div style="overflow-x:auto;">
+        <div class="pv-head"><span>Descripción</span><span>Cant.</span><span>Costo unit.</span><span style="text-align:right;">Precio unit.</span><span style="text-align:right;">Subtotal</span><span></span></div>
+        <div id="pv-items"></div>
+      </div>
+      <button class="btn btn-s" onclick="pvAddItem()" style="margin-top:6px;">+ Agregar producto</button>
+    </div>
+    <div class="card"><div class="ct">Margen, comisión e impuestos</div>
+      <div class="fg g3">
+        <div class="f"><label>Margen de utilidad neta (% sobre costo)</label><input type="number" id="pv-margen" min="0" step="1" oninput="pvCalc()"><div class="tip">Lo que queda libre después de impuestos y comisión</div></div>
+        <div class="f"><label>Vendedor</label><select id="pv-vend" onchange="pvOnVend();pvCalc()"><option value="">Sin vendedor</option></select></div>
+        <div class="f"><label>Comisión (% del precio sin IVA)</label><input type="number" id="pv-com" min="0" step="0.5" value="3" oninput="pvCalc()"></div>
+      </div>
+      <div class="fg g4"><div class="f"><label>IVA (%)</label><input type="number" id="pv-iva" step="0.5" oninput="pvCalc()"></div><div class="f"><label>IIBB (%)</label><input type="number" id="pv-iibb" step="0.1" oninput="pvCalc()"></div><div class="f"><label>Déb/Créd (%)</label><input type="number" id="pv-dc" step="0.1" oninput="pvCalc()"></div><div class="f"><label>Ganancias (%)</label><input type="number" id="pv-gan" step="1" oninput="pvCalc()"></div></div>
+      <div class="fg g4"><div class="f"><label>Gs. bancarios (%)</label><input type="number" id="pv-banco" step="0.1" oninput="pvCalc()"></div></div>
+    </div>
+    <div class="card" style="border-color:var(--border-strong);"><div class="ct">Resultado (uso interno)</div>
+      <div id="pv-warn" style="display:none;color:var(--red);font-size:13px;margin-bottom:8px;"></div>
+      <div id="pv-bd"></div><div class="div"></div>
+      <div class="metrics" style="grid-template-columns:repeat(3,1fr);">
+        <div class="metric"><div class="ml">Precio sin IVA</div><div class="mv green" id="pv-r-total">$0</div></div>
+        <div class="metric"><div class="ml" id="pv-lbl-iva">IVA</div><div class="mv amber" id="pv-r-iva">$0</div></div>
+        <div class="metric"><div class="ml">Precio con IVA</div><div class="mv blue" id="pv-r-coniva">$0</div></div>
+      </div>
+      <div class="metrics" style="grid-template-columns:repeat(2,1fr);margin-top:10px;">
+        <div class="metric"><div class="ml">Costo total</div><div class="mv" id="pv-r-costo">$0</div></div>
+        <div class="metric" style="border:.5px solid rgba(45,106,79,.3);"><div class="ml">Utilidad neta <span id="pv-r-utilpct" style="color:var(--muted);"></span></div><div class="mv green" id="pv-r-util">$0</div></div>
+      </div>
+      <div class="ib" id="pv-r-eq" style="margin-top:10px;"></div>
+    </div>
+  </div>
 </div>
 
 <!-- MIS COTIZACIONES -->
@@ -201,6 +259,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
   <div class="ph"><div><div class="pt">Liquidación</div><div class="ps">Cuánto le transfieren a Diego</div></div>
     <div style="display:flex;gap:8px;">
       <select id="liq-pj" onchange="renderLiquid()" style="font-size:13px;padding:7px 10px;border:.5px solid var(--border-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;"><option value="">Todos los proyectos</option></select>
+      <div style="display:flex;"><button class="btn" id="liq-m-usd" onclick="setValuacion('usd')" style="border-radius:var(--r) 0 0 var(--r);">Dólar blue</button><button class="btn" id="liq-m-ars" onclick="setValuacion('ars')" style="border-radius:0 var(--r) var(--r) 0;margin-left:-1px;">Pesos</button></div>
       <button class="btn" onclick="expLiquid()">Exportar .txt</button>
     </div>
   </div>
@@ -484,6 +543,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
         </div>
       </div>
     </div>
+    <div id="mv-blue-blq" class="f" style="margin-bottom:10px;"><label>Dólar blue de la fecha <span style="font-weight:400;color:var(--muted);">· opcional; vacío = blue promedio automático</span></label><input type="number" id="mv-blue" placeholder="Automático" min="1" step="0.01"></div>
+    <div id="mv-efec-blq" style="display:none;margin-bottom:10px;"><label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="mv-efectivo" style="width:auto;margin-top:2px;"><span><strong>Dólares efectivo</strong> (billetes reales). Si no lo marcás, se asume que se pagó en pesos al TC oficial y se valúa al blue de la fecha.</span></label></div>
     <!-- TC para USD/ARS referencia -->
     <div id="tc-mov-blq" style="display:none;" class="fg g2">
       <div class="f"><label id="mv-tc-label">Tipo de cambio (ARS/USD)</label><input type="number" id="mv-tc" placeholder="TC del día" min="1" step="0.01" oninput="onImpChange()"><div class="tip" id="mv-tc-tip">TC oficial · editable</div></div>
@@ -570,12 +631,13 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
         <select id="tr-moneda" onchange="onTransfMoneda()"><option value="ARS">ARS $</option><option value="USD">USD u$s</option></select>
       </div>
       <div class="f"><label>Monto</label><input type="number" id="tr-monto" placeholder="0.00" min="0" step="0.01" oninput="onTransfMoneda()"></div>
-      <div class="f"><label>Fecha</label><input type="date" id="tr-fecha"></div>
+      <div class="f"><label>Fecha</label><input type="date" id="tr-fecha" onchange="document.getElementById('tr-blue').value='';trBluePropose()"></div>
     </div>
     <div id="tr-tc-blq" style="display:none;" class="fg g2">
       <div class="f"><label>Tipo de cambio (ARS/USD)</label><input type="number" id="tr-tc" placeholder="TC del día" min="1" step="0.01" oninput="onTransfMoneda()"></div>
       <div class="f"><label>Equivalente</label><div class="metric" style="padding:.5rem .8rem;margin:0;"><div class="mv blue" id="tr-eq" style="font-size:15px;">$0</div></div></div>
     </div>
+    <div id="tr-blue-blq" class="f" style="margin-bottom:1rem;"><label>Dólar blue de la fecha (ARS/USD) <span style="font-weight:400;color:var(--muted);">· se propone el promedio blue, editable</span></label><input type="number" id="tr-blue" placeholder="Blue promedio" min="1" step="0.01"><div class="tip" id="tr-blue-tip"></div></div>
     <div class="f" style="margin-bottom:1rem;"><label>Descripción (opcional)</label><input type="text" id="tr-desc" placeholder="Ej: Liquidación Q1 2026"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;">
       <button class="btn" onclick="cerrar('m-transf')">Cancelar</button>
@@ -713,7 +775,7 @@ function goTo(pid, btn) {
   btn.classList.add('active');
   const r = { 'p-resumen': renderResumen, 'p-proyectos': renderPjLista,
                'p-movimientos': renderMovs, 'p-mis-cotiz': renderCotizList,
-               'p-liquid': () => { updLiqFiltro(); renderLiquid(); },
+               'p-liquid': () => { updLiqFiltro(); renderLiquid(); fetchBlue(false); cargarBlueHist(); },
                'p-config': () => { renderVends(); aplicarLogo(); } };
   if (r[pid]) r[pid]();
 }
@@ -752,9 +814,9 @@ function aplicarLogo() {
   const prev = document.getElementById('logo-prev-img');
   const prevWrap = document.getElementById('logo-prev');
   if (ST.logoDataUrl) {
-    img.src = ST.logoDataUrl; img.style.display = 'block';
-    if (prev) { prev.src = ST.logoDataUrl; prevWrap.style.display = 'block'; }
-  } else {
+    if (img) { img.src = ST.logoDataUrl; img.style.display = 'block'; }
+    if (prev && prevWrap) { prev.src = ST.logoDataUrl; prevWrap.style.display = 'block'; }
+  } else if (img) {
     img.style.display = 'none';
   }
   // update config fields if on config page
@@ -877,6 +939,8 @@ async function fetchTC() {
       // update cotizador TC
       const el = document.getElementById('c-tc');
       if (el && !el.value) { el.value = tc.toFixed(2); recalc(); }
+      const pel = document.getElementById('pv-tc');
+      if (pel && !pel.value) { pel.value = tc.toFixed(2); if (typeof pvCalc === 'function' && pvItems.length) pvCalc(); }
       // update mov TC if open
       const mvtc = document.getElementById('mv-tc');
       if (mvtc && !mvtc.value) {
@@ -888,6 +952,7 @@ async function fetchTC() {
 }
 
 function abrirMov(pjId) {
+  { const ef = document.getElementById('mv-efectivo'); if (ef) ef.checked = false; const bl = document.getElementById('mv-blue'); if (bl) bl.value = ''; setTimeout(syncEfec, 0); }
   if (!ST.proyectos.length) { alert('Primero creá un proyecto.'); return; }
   const sel = document.getElementById('mv-pj');
   sel.innerHTML = ST.proyectos.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
@@ -1111,6 +1176,7 @@ function editarMov(id) {
   document.querySelector('#m-mov .modal-title').textContent = 'Editar movimiento';
   document.querySelector('#m-mov .btn-p[onclick="guardarMov()"]').textContent = 'Guardar cambios';
 
+  { const ef = document.getElementById('mv-efectivo'); if (ef) ef.checked = !!m.usdEfectivo; const bl = document.getElementById('mv-blue'); if (bl) bl.value = m.blueTc || ''; syncEfec(); }
   abrir('m-mov');
 }
 
@@ -1129,7 +1195,9 @@ function guardarMov() {
     socio: null, comprobante: null, ivatasa: null,
     ivaCredito: 0, ivaDebito: 0, impIIBB: 0, impDC: 0,
     netoIngreso: 0, deducibleGanancias: false, noReintegro: false, vendedor: null,
-    adjunto: gs('mv-adjunto') || null
+    adjunto: gs('mv-adjunto') || null,
+    usdEfectivo: moneda === 'USD' && !!document.getElementById('mv-efectivo')?.checked,
+    blueTc: parseFloat(document.getElementById('mv-blue')?.value) || undefined
   };
 
   if (tipo === 'ingreso') {
@@ -1719,6 +1787,12 @@ function updLiqFiltro() {
     ST.proyectos.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
 }
 function renderLiquid() {
+  const modo = ST.valuacion === 'ars' ? 'ars' : 'usd';
+  const fmt = modo === 'usd' ? fU : fmtARS;     // dentro de esta pantalla todo sale en la moneda elegida
+  const calcL = id => modo === 'usd' ? calcPjUSD(id) : calcPj(id);
+  usdSinCot = 0;
+  document.getElementById('liq-m-usd')?.classList.toggle('btn-p', modo === 'usd');
+  document.getElementById('liq-m-ars')?.classList.toggle('btn-p', modo === 'ars');
   const fpj = document.getElementById('liq-pj')?.value || '';
   const pjIds = fpj ? [fpj] : ST.proyectos.map(p => p.id);
   const el = document.getElementById('liquid-content');
@@ -1726,7 +1800,7 @@ function renderLiquid() {
 
   let tEntradas=0, tGastosEG=0, tGastosDiego=0, tImp=0, tD=0, tE=0, tGb=0, tUtil=0, detalles=[];
   for (const pjId of pjIds) {
-    const c = calcPj(pjId);
+    const c = calcL(pjId);
     const pj = ST.proyectos.find(p => p.id === pjId) || {};
     // ivaCredito already factored into utilidadNeta via gastos reduction
     const impTotal = c.ivaDebIngr + c.impAutoIngr + c.otrosImp + c.impGan;
@@ -1746,8 +1820,61 @@ function renderLiquid() {
   const pendiente = transf - yaTransfEGaDiego + yaTransfDiegoAEG; // still owed to Diegodad Diego + gastos que pagó Diego
   const quedaEG = tE + tGb;
   const pos = n => n >= 0 ? 'var(--green)' : 'var(--red)';
+  const br = blueRate();
+  const U = n => br > 0 ? 'USD ' + (n / br).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+  const bl = ST.blueManual > 0 ? { compra: 0, venta: 0, fuente: 'manual', fecha: '' } : (blueNow || ST.blue || null);
+  const blueInfo = ST.blueManual > 0
+    ? `Valor manual: <strong>$${br.toLocaleString('es-AR')}</strong>`
+    : (bl && bl.prom ? `Compra $${Math.round(bl.compra).toLocaleString('es-AR')} · Venta $${Math.round(bl.venta).toLocaleString('es-AR')} · <strong>Promedio $${bl.prom.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>` : 'No se pudo obtener la cotización.');
+  const blueFecha = ST.blueManual > 0 ? 'Cargado a mano' : (bl && bl.prom ? ((blueNow ? 'Actualizado hoy' : 'Último valor guardado' + (ST.blue?.consulta ? ' (' + ST.blue.consulta + ')' : '')) + ' · ' + (bl.fuente || '')) : '');
 
+  const cd = ctaDiego(pjIds);
+  const UD = n => (n < 0 ? '−' : '') + 'USD ' + Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const PD = n => br > 0 ? (n < 0 ? '−' : '') + fmtARS(Math.abs(n) * br) : '—';
+
+  const devU = tD, pendU = tD - cd.pagUSD + cd.retUSD;
+  const difCot = br > 0 ? pendU * br - pendiente : 0;
+  const pagosDet = cd.pag.map(x => `<tr style="color:var(--blue);"><td>${x.fecha}</td><td style="font-family:'DM Sans',sans-serif;font-weight:400;">${x.concepto}</td><td style="text-align:right;font-weight:400;">${fmtARS(x.ars)}</td><td style="text-align:right;font-weight:400;">${x.moneda==='USD'?'USD efectivo':(x.b>0?'$'+x.b.toLocaleString('es-AR',{maximumFractionDigits:2}):'—')+(x.aprox?' *':'')}</td><td>${UD(-x.usd)}</td></tr>`).join('');
+  const pendHTML = modo === 'usd' ? `
+        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;">Saldo pendiente con Diego (deuda en dólares)</div>
+        <table class="st">
+          <tr style="font-size:11px;color:var(--hint);"><td></td><td style="text-align:right;font-family:'DM Sans',sans-serif;font-weight:400;">Dólares (blue de cada fecha)</td><td style="text-align:right;font-family:'DM Sans',sans-serif;font-weight:400;">Pesos al blue de hoy</td></tr>
+          <tr><td>Deuda generada con Diego</td><td style="text-align:right;font-family:'DM Mono',monospace;font-weight:500;color:var(--red);">${UD(devU)}</td><td style="color:var(--red);">${PD(devU)}</td></tr>
+          <tr><td style="color:var(--muted);">− Ya transferido a Diego</td><td style="text-align:right;font-family:'DM Mono',monospace;font-weight:500;color:var(--blue);">${UD(-cd.pagUSD)}</td><td style="color:var(--blue);">${PD(-cd.pagUSD)}</td></tr>
+          ${cd.retUSD>0?`<tr><td style="color:var(--muted);">+ Diego devolvió a EyG</td><td style="text-align:right;font-family:'DM Mono',monospace;font-weight:500;color:var(--green);">${UD(cd.retUSD)}</td><td style="color:var(--green);">${PD(cd.retUSD)}</td></tr>`:''}
+          <tr class="tot"><td style="color:${pendU>0?'var(--red)':'var(--green)'};font-weight:600;">${pendU>0?'Saldo pendiente a pagar a Diego':'EyG pagó de más a Diego'}</td>
+            <td style="text-align:right;font-family:'DM Mono',monospace;color:${pendU>0?'var(--red)':'var(--green)'};">${UD(Math.abs(pendU))}</td><td style="color:${pendU>0?'var(--red)':'var(--green)'};">${PD(Math.abs(pendU))}</td></tr>
+        </table>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;">Todo (cobros, gastos, impuestos, comisiones y pagos) está valuado en dólares al blue promedio de su fecha. La deuda queda fija en dólares y en pesos se actualiza todos los días con el blue de hoy${br>0?' ($'+br.toLocaleString('es-AR',{maximumFractionDigits:2})+')':''}.</div>
+        ${(cd.sinCot+usdSinCot)>0?`<div style="font-size:12px;color:var(--amber);margin-top:4px;">⚠ Hay movimientos sin cotización histórica: se usó el blue de hoy. Se descarga solo; si persiste, probá "Actualizar".</div>`:''}
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Criterio en pesos fijos: saldo ${fmtARS(Math.abs(pendiente))}${br>0?' · diferencia por cotización: <strong>'+(difCot>=0?'+':'−')+fmtARS(Math.abs(difCot))+'</strong>':''}</div>
+        <details style="margin-top:10px;"><summary style="cursor:pointer;font-size:12px;color:var(--muted);">Ver pagos y su cotización</summary>
+          <table class="st" style="margin-top:8px;font-size:12px;"><tr style="color:var(--hint);"><td>Fecha</td><td>Concepto</td><td style="text-align:right;">Pesos</td><td style="text-align:right;">Blue</td><td style="text-align:right;">USD</td></tr>${pagosDet}</table>
+          <div style="font-size:11px;color:var(--hint);margin-top:4px;">* sin cotización de esa fecha: se usó el blue de hoy. Ganancias se estima con el % configurado sobre la utilidad ya expresada en dólares.</div>
+        </details>` : `
+        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;">Saldo pendiente con Diego (pesos nominales)</div>
+        <table class="st">
+          <tr style="font-size:11px;color:var(--hint);"><td></td><td style="text-align:right;font-family:'DM Sans',sans-serif;font-weight:400;">Pesos</td><td style="text-align:right;font-family:'DM Sans',sans-serif;font-weight:400;">Dólar blue hoy</td></tr>
+          <tr><td>Lo que debe recibir Diego (original)</td><td style="text-align:right;font-family:'DM Mono',monospace;font-weight:500;color:var(--red);">${fmt(transf)}</td><td style="color:var(--red);">${U(transf)}</td></tr>
+          <tr><td style="color:var(--muted);">− Ya transferido a Diego</td><td style="text-align:right;font-family:'DM Mono',monospace;font-weight:500;color:var(--blue);">−${fmt(yaTransfEGaDiego)}</td><td style="color:var(--blue);">−${U(yaTransfEGaDiego)}</td></tr>
+          ${yaTransfDiegoAEG>0?`<tr><td style="color:var(--muted);">+ Diego devolvió a EyG</td><td style="text-align:right;font-family:'DM Mono',monospace;font-weight:500;color:var(--green);">+${fmt(yaTransfDiegoAEG)}</td><td style="color:var(--green);">+${U(yaTransfDiegoAEG)}</td></tr>`:''}
+          <tr class="tot"><td style="color:${pendiente>0?'var(--red)':'var(--green)'};font-weight:600;">${pendiente>0?'Saldo pendiente a pagar a Diego':'EyG pagó de más a Diego'}</td>
+            <td style="text-align:right;font-family:'DM Mono',monospace;color:${pendiente>0?'var(--red)':'var(--green)'};">${fmt(Math.abs(pendiente))}</td><td style="color:${pendiente>0?'var(--red)':'var(--green)'};">${U(Math.abs(pendiente))}</td></tr>
+        </table>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;">Modo pesos nominales: los pesos no se ajustan. Pasá a "Dólar blue" para valuar todo en dólares.</div>`;
   el.innerHTML = `
+    ${modo==='usd'?`<div class="ib" style="margin:0 0 1rem;">Valuación en <strong>dólares blue</strong>: cada ingreso, gasto, impuesto, comisión y pago se convirtió al blue promedio de su fecha (los movimientos en dólares efectivo valen esos dólares).</div>`:''}
+    <div class="card" style="border:.5px solid rgba(30,79,160,.3);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div><div class="ct" style="margin:0 0 4px;">Dólar blue de hoy</div><div style="font-size:13px;">${blueInfo}</div><div style="font-size:11px;color:var(--hint);margin-top:2px;">${blueFecha}</div></div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input type="number" id="blue-manual" placeholder="Valor manual" min="1" step="0.01" style="width:120px;padding:7px 8px;border:.5px solid var(--border-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:13px;">
+          <button class="btn btn-s" onclick="setBlueManual()">Fijar</button>
+          ${ST.blueManual > 0 ? '<button class="btn btn-s" onclick="clearBlueManual()">Volver al automático</button>' : ''}
+          <button class="btn btn-s" onclick="fetchBlue(true)">Actualizar</button>
+        </div>
+      </div>
+    </div>
     <div class="metrics" style="grid-template-columns:repeat(3,1fr);">
       <div class="metric"><div class="ml">Total cobrado al cliente</div><div class="mv blue">${fmt(tEntradas)}</div></div>
       <div class="metric"><div class="ml">Gastos pagados por Eze/Gabi</div><div class="mv red">${fmt(tGastosEG)}</div></div>
@@ -1789,21 +1916,14 @@ function renderLiquid() {
         <tr class="tot"><td>Saldo cuenta EyG antes de transferir</td><td style="color:${pos(cajaEG)};">${fmt(cajaEG)}</td></tr>
       </table>
       <div style="margin-top:12px;padding-top:12px;border-top:.5px solid var(--border);">
-        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;">Saldo pendiente con Diego</div>
-        <table class="st">
-          <tr><td>Lo que debe recibir Diego (original)</td><td style="color:var(--red);">${fmt(transf)}</td></tr>
-          <tr><td style="color:var(--muted);">− Ya transferido a Diego</td><td style="color:var(--blue);">−${fmt(yaTransfEGaDiego)}</td></tr>
-          ${yaTransfDiegoAEG>0?`<tr><td style="color:var(--muted);">+ Diego devolvió a EyG</td><td style="color:var(--green);">+${fmt(yaTransfDiegoAEG)}</td></tr>`:''}
-          <tr class="tot"><td style="color:${pendiente>0?'var(--red)':'var(--green)'};font-weight:600;">${pendiente>0?'Saldo pendiente a pagar a Diego':'EyG pagó de más a Diego'}</td>
-            <td style="color:${pendiente>0?'var(--red)':'var(--green)'};">${fmt(Math.abs(pendiente))}</td></tr>
-        </table>
-        <div style="font-size:12px;color:var(--muted);margin-top:8px;">Utilidad de EyG (lo que deberían quedar): <strong>${fmt(quedaEG)}</strong></div>
+        ${pendHTML}
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Utilidad de EyG (lo que deberían quedar): <strong>${fmt(quedaEG)}</strong></div>
       </div>
     </div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
         <div class="ct" style="margin:0;">Transferencias registradas</div>
-        <button class="btn btn-s btn-p" onclick="document.getElementById('tr-fecha').value=new Date().toISOString().slice(0,10);abrir('m-transf')">+ Registrar transferencia</button>
+        <button class="btn btn-s btn-p" onclick="document.getElementById('tr-fecha').value=hoyLocal();document.getElementById('tr-blue').value='';abrir('m-transf');trBluePropose()">+ Registrar transferencia</button>
       </div>
       ${(ST.transferencias||[]).length ? (ST.transferencias||[]).map(t => `
         <div class="ri">
@@ -1813,20 +1933,29 @@ function renderLiquid() {
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <div style="text-align:right;">
-              <div style="font-weight:500;font-family:'DM Mono',monospace;color:var(--blue);">${t.moneda==='USD'?'USD '+t.monto.toLocaleString('es-AR'):fmt(t.monto)}</div>
-              ${t.moneda==='USD'?`<div style="font-size:11px;color:var(--muted);">≈ ${fmt(t.montoARS||t.monto)}</div>`:''}
+              ${(()=>{ const x = cd.pag.find(p => p.id === t.id);
+                if (modo === 'usd' && x) return `<div style="font-weight:500;font-family:'DM Mono',monospace;color:var(--blue);">${UD(Math.abs(x.usd))}</div><div style="font-size:11px;color:var(--muted);">${t.moneda==='USD'?'dólares efectivo':fmtARS(x.ars)+(x.b>0?' · blue $'+x.b.toLocaleString('es-AR',{maximumFractionDigits:2}):'')}</div>`;
+                return `<div style="font-weight:500;font-family:'DM Mono',monospace;color:var(--blue);">${t.moneda==='USD'?'USD '+t.monto.toLocaleString('es-AR'):fmtARS(t.monto)}</div>${t.moneda==='USD'?`<div style="font-size:11px;color:var(--muted);">≈ ${fmtARS(t.montoARS||t.monto)}</div>`:''}`; })()}
             </div>
             <button class="btn btn-s btn-d" onclick="elimTransf('${t.id}')">×</button>
           </div>
         </div>`).join('') : '<div style="font-size:13px;color:var(--muted);padding:.5rem 0;">Sin transferencias registradas.</div>'}
-      ${(ST.transferencias||[]).length ? `<div style="margin-top:10px;padding-top:10px;border-top:.5px solid var(--border);font-size:13px;">Total transferido EyG→Diego: <strong style="font-family:'DM Mono',monospace;">${fmt((ST.transferencias||[]).filter(t=>t.de==='eyg'&&t.a==='diego').reduce((s,t)=>s+t.monto,0))}</strong></div>` : ''}
+      ${(ST.transferencias||[]).length ? `<div style="margin-top:10px;padding-top:10px;border-top:.5px solid var(--border);font-size:13px;">Total transferido EyG→Diego: <strong style="font-family:'DM Mono',monospace;">${modo==='usd'?UD(cd.pagUSD):fmtARS((ST.transferencias||[]).filter(t=>t.de==='eyg'&&t.a==='diego').reduce((s,t)=>s+(t.montoARS||t.monto),0))}</strong></div>` : ''}
     </div>
 
         ${detalles.length>1?`<div class="card"><div class="ct">Detalle por proyecto</div>
       ${detalles.map(d=>`<div class="ri"><span>${d.nombre}</span><div style="display:flex;gap:16px;font-size:12px;font-family:'DM Mono',monospace;"><span style="color:var(--blue);">Ing: ${fmt(d.ingresos)}</span><span style="color:var(--green);">Ut: ${fmt(d.utilidad)}</span><span>Diego: ${fmt(d.diego)}</span><span>EG: ${fmt(d.eg)}</span></div></div>`).join('')}</div>`:''}`;
 }
+function trBluePropose() {
+  const f = document.getElementById('tr-fecha')?.value, inp = document.getElementById('tr-blue'), tip = document.getElementById('tr-blue-tip');
+  if (!inp) return;
+  const b = blueAt(f) || blueRate();
+  if (!inp.value && b) inp.value = Math.round(b * 100) / 100;
+  if (tip) tip.textContent = blueAt(f) ? 'Blue promedio del ' + f : 'No hay cotización de esa fecha: se propone el blue de hoy';
+}
 function onTransfMoneda() {
   const moneda = document.getElementById('tr-moneda')?.value || 'ARS';
+  const bb = document.getElementById('tr-blue-blq'); if (bb) bb.style.display = moneda === 'ARS' ? '' : 'none';
   const blq = document.getElementById('tr-tc-blq');
   if (blq) blq.style.display = 'grid';
   const monto = parseFloat(document.getElementById('tr-monto')?.value) || 0;
@@ -1847,7 +1976,8 @@ function guardarTransf() {
   const trMoneda = document.getElementById('tr-moneda')?.value || 'ARS';
   const trTc = parseFloat(document.getElementById('tr-tc')?.value) || tcOficial || 1;
   const trMRS = trMoneda === 'USD' ? monto * trTc : monto;
-  ST.transferencias.push({ id: uid(), de, a, monto, moneda: trMoneda, tc: trTc, montoARS: trMRS,
+  const trBlue = trMoneda === 'ARS' ? (parseFloat(document.getElementById('tr-blue')?.value) || 0) : 0;
+  ST.transferencias.push({ id: uid(), de, a, monto, moneda: trMoneda, tc: trTc, montoARS: trMRS, blueTc: trBlue || undefined,
     fecha: document.getElementById('tr-fecha').value,
     desc: document.getElementById('tr-desc').value.trim() });
   cerrar('m-transf'); saveSt(); renderLiquid();
@@ -1872,6 +2002,7 @@ function expLiquid() {
   let txt=`LIQUIDACIÓN — ${new Date().toLocaleDateString('es-AR')}\n\n`;
   txt+=`CUENTA EZE/GABI\nIngresos: ${fmt(tEnt)}\nGastos pagados: −${fmt(tGEG)}\nImpuestos: −${fmt(tImp)}\nSaldo: ${fmt(cajaEG)}\n\n`;
   txt+=`TRANSFERIR A DIEGO: ${fmt(tD)}\nSE QUEDAN EZE/GABI: ${fmt(tE+tGb)}\n`;
+  { const _b = blueRate(); if (_b > 0) { const _c = ctaDiego(pjIds); let _d = 0, _u = 0, _ing = 0, _gas = 0; pjIds.forEach(i => { const x = calcPjUSD(i); _d += x.transferenciaADiego; _u += x.utilidadNeta; _ing += x.ingresosBrutos; _gas += x.gastosBrutos; }); const _p = _d - _c.pagUSD + _c.retUSD; const n2 = v => v.toLocaleString('es-AR',{maximumFractionDigits:2}); txt += `\n— VALUADO EN DÓLAR BLUE (promedio de cada fecha) —\nIngresos: USD ${n2(_ing)}\nGastos: USD ${n2(_gas)}\nUtilidad neta: USD ${n2(_u)}\nDeuda generada con Diego: USD ${n2(_d)}\nTransferido: USD ${n2(_c.pagUSD)}\nPendiente: USD ${n2(_p)}\nBlue promedio de hoy: $${_b.toLocaleString('es-AR')}\nPendiente en pesos hoy: ${fmtARS(_p*_b)}\n`; } }
   const blob=new Blob([txt],{type:'text/plain'});const url=URL.createObjectURL(blob);const a=document.createElement('a');
   a.href=url;a.download='liquidacion.txt';a.click();URL.revokeObjectURL(url);
 }
@@ -1973,13 +2104,14 @@ function renderCotizList() {
   const conv = (c,n) => c.moneda==='USD' ? 'USD '+Math.round(n/c.tc).toLocaleString('es-AR') : fmt(n);
   el.innerHTML = ST.cotizaciones.map(c => `<div class="cc ${ST.selCotiz===c.id?'sel':''}" onclick="verCotiz('${c.id}')">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-      <div><div style="font-size:14px;font-weight:500;">${c.nombre}</div><div style="font-size:12px;color:var(--muted);">${c.cliente||'—'} · ${c.fecha} · ${c.moneda}</div></div>
+      <div><div style="font-size:14px;font-weight:500;">${c.nombre}</div><div style="font-size:12px;color:var(--muted);">${c.tipo==='producto'?'Productos · '+(c.numero||'')+' · ':''}${c.cliente||'—'} · ${c.fecha} · ${c.moneda}</div></div>
       <div style="text-align:right;"><div style="font-size:15px;font-weight:500;font-family:'DM Mono',monospace;color:var(--green);">${conv(c,c.precFinal)}</div><div style="font-size:11px;color:var(--muted);">sin IVA</div></div>
     </div></div>`).join('');
 }
 function verCotiz(id) {
   ST.selCotiz = id; renderCotizList();
   const c = ST.cotizaciones.find(x => x.id === id); if (!c) return;
+  if (c.tipo === 'producto') return pvVer(c);
   const conv = n => c.moneda==='USD' ? 'USD '+Math.round(n/c.tc).toLocaleString('es-AR') : fmt(n);
   document.getElementById('det-cotiz').innerHTML = `<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;">
@@ -2006,6 +2138,457 @@ function elimCotiz(id) {
   ST.cotizaciones = ST.cotizaciones.filter(c => c.id !== id); ST.selCotiz = null; saveSt();
   document.getElementById('det-cotiz').innerHTML = '<div class="empty">Seleccioná una cotización</div>';
   renderCotizList();
+}
+
+// ═══════════════════════════════════════════════════════════
+// DÓLAR BLUE (promedio compra/venta, se actualiza solo)
+// ═══════════════════════════════════════════════════════════
+let blueNow = null;
+const hoyLocal = () => new Date().toLocaleDateString('en-CA');
+function blueRate() {
+  if (ST.blueManual > 0) return ST.blueManual;
+  if (blueNow && blueNow.prom > 0) return blueNow.prom;
+  if (ST.blue && ST.blue.prom > 0) return ST.blue.prom;
+  return 0;
+}
+async function fetchBlue(force) {
+  let res = null;
+  try {
+    const r = await fetch(FLASK_API + '/api/blue' + (force ? '?force=1' : ''));
+    const d = await r.json();
+    if (d && d.ok && d.prom > 0) res = d;
+  } catch(e) {}
+  if (!res) {
+    try {
+      const r = await fetch('https://api.bluelytics.com.ar/v2/latest');
+      const d = await r.json();
+      if (d.blue && d.blue.value_avg > 0) {
+        res = { compra: d.blue.value_buy, venta: d.blue.value_sell, prom: d.blue.value_avg, fecha: d.last_update, fuente: 'Bluelytics' };
+      }
+    } catch(e) {}
+  }
+  if (res) {
+    blueNow = res;
+    const hoy = hoyLocal();
+    if (!ST.blueHist) ST.blueHist = {};
+    const cambio = !ST.blue || ST.blue.prom !== res.prom || ST.blueHist[hoy] !== res.prom;
+    if (cambio) {
+      ST.blue = { compra: res.compra, venta: res.venta, prom: res.prom, fecha: res.fecha, fuente: res.fuente, consulta: hoy };
+      ST.blueHist[hoy] = res.prom;
+      const ks = Object.keys(ST.blueHist).sort();
+      while (ks.length > 1500) delete ST.blueHist[ks.shift()];
+      if (ST.proyectos && ST.proyectos.length) saveSt();
+    }
+  }
+  if (document.getElementById('p-liquid')?.classList.contains('active')) renderLiquid();
+  return res;
+}
+
+// ---- Cotización blue histórica (para fijar cada deuda en dólares el día que se genera) ----
+let blueHistTried = false;
+function blueAt(fecha) {
+  const H = ST.blueHist || {};
+  if (!fecha) return 0;
+  if (H[fecha] > 0) return H[fecha];
+  const d = new Date(fecha + 'T12:00:00');
+  for (let i = 1; i <= 10; i++) {
+    d.setDate(d.getDate() - 1);
+    const k = d.toLocaleDateString('en-CA');
+    if (H[k] > 0) return H[k];
+  }
+  return 0;
+}
+function parseEvol(arr, desde) {
+  const out = {};
+  (arr || []).forEach(x => {
+    if (String(x.source).toLowerCase() !== 'blue') return;
+    const f = String(x.date || '').slice(0, 10);
+    if (!f || f < desde) return;
+    const b = parseFloat(x.value_buy), s = parseFloat(x.value_sell);
+    if (b > 0 && s > 0) out[f] = Math.round((b + s) / 2 * 100) / 100;
+  });
+  return out;
+}
+async function cargarBlueHist() {
+  if (blueHistTried) return;
+  const fechas = [...(ST.movimientos || []).map(m => m.fecha), ...(ST.transferencias || []).map(t => t.fecha)].filter(Boolean).sort();
+  if (!fechas.length) return;
+  if (!fechas.some(f => !blueAt(f))) return;
+  blueHistTried = true;
+  const desde = fechas[0];
+  let hist = null;
+  try {
+    const r = await fetch(FLASK_API + '/api/blue-hist?desde=' + desde);
+    const d = await r.json();
+    if (d && d.ok && d.hist && Object.keys(d.hist).length) hist = d.hist;
+  } catch(e) {}
+  if (!hist) {
+    try {
+      const r = await fetch('https://api.bluelytics.com.ar/v2/evolution.json');
+      const h2 = parseEvol(await r.json(), desde);
+      if (Object.keys(h2).length) hist = h2;
+    } catch(e) {}
+  }
+  if (hist) {
+    if (!ST.blueHist) ST.blueHist = {};
+    Object.entries(hist).forEach(([k, v]) => { if (!(ST.blueHist[k] > 0) || k !== hoyLocal()) ST.blueHist[k] = v; });
+    if (ST.proyectos && ST.proyectos.length) saveSt();
+  }
+  if (document.getElementById('p-liquid')?.classList.contains('active')) renderLiquid();
+}
+
+// ---- Cuenta corriente con Diego en dólares ----
+// Cada vez que se genera deuda (cobro de cliente o gasto que pagó Diego) se pasa a USD al blue
+// promedio de ESA fecha; cada pago también. El saldo en pesos = USD pendientes x blue de hoy.
+function ctaDiego(pjIds) {
+  const R = { acr: [], pag: [], dev: 0, pagUSD: 0, retUSD: 0, sinCot: 0 };
+  const hoyB = blueRate();
+  const conv = (ars, fecha) => {
+    let b = blueAt(fecha), aprox = false;
+    if (!b) { b = hoyB; aprox = true; R.sinCot++; }
+    return { usd: b > 0 ? ars / b : 0, b, aprox };
+  };
+  const acr = (ars, fecha, concepto, bOv) => {
+    const c = bOv > 0 ? { usd: ars / bOv, b: bOv, aprox: false } : conv(ars, fecha);
+    R.acr.push({ fecha, concepto, ars, b: c.b, usd: c.usd, aprox: c.aprox });
+    R.dev += c.usd;
+  };
+  for (const id of pjIds) {
+    const c = calcPj(id);
+    const pj = ST.proyectos.find(p => p.id === id) || {};
+    const movs = ST.movimientos.filter(m => m.proyectoId === id);
+    const gD = c.gastosDiego || 0;
+    const util = (c.transferenciaADiego || 0) - gD;
+    let base = movs.filter(m => m.tipo === 'ingreso').map(m => ({ f: m.fecha, w: m.netoIngreso || 0 }));
+    if (!base.some(x => x.w > 0)) base = movs.filter(m => m.tipo !== 'ingreso').map(m => ({ f: m.fecha, w: getARS(m) }));
+    base = base.filter(x => x.w > 0 && x.f);
+    const W = base.reduce((s, x) => s + x.w, 0);
+    if (Math.abs(util) > 0.5) {
+      if (W > 0) base.forEach(x => acr(util * x.w / W, x.f, (pj.nombre || '?') + ' · utilidad'));
+      else acr(util, pj.fecha || hoyLocal(), (pj.nombre || '?') + ' · utilidad');
+    }
+    movs.filter(m => m.socio === 'diego' && m.tipo !== 'ingreso').forEach(m =>
+      acr(getARS(m), m.fecha, (pj.nombre || '?') + ' · gasto pagado por Diego' + (m.desc ? ' (' + m.desc + ')' : ''), m.blueTc));
+  }
+  (ST.transferencias || []).forEach(t => {
+    if (!((t.de === 'eyg' && t.a === 'diego') || (t.de === 'diego' && t.a === 'eyg'))) return;
+    const sign = t.de === 'eyg' ? 1 : -1;
+    let usd, b = 0, aprox = false, ars = t.montoARS || t.monto;
+    if (t.moneda === 'USD') { usd = t.monto; b = t.monto > 0 ? ars / t.monto : 0; }
+    else if (t.blueTc > 0) { b = t.blueTc; usd = ars / b; }
+    else { const c = conv(ars, t.fecha); usd = c.usd; b = c.b; aprox = c.aprox; }
+    R.pag.push({ id: t.id, fecha: t.fecha, concepto: t.desc || (sign > 0 ? 'Transferencia a Diego' : 'Devolución de Diego'), ars, b, usd: usd * sign, aprox, moneda: t.moneda });
+    if (sign > 0) R.pagUSD += usd; else R.retUSD += usd;
+  });
+  R.pend = R.dev - R.pagUSD + R.retUSD;
+  R.acr.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  R.pag.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  return R;
+}
+
+const fmtARS = fmt;
+const fU = n => (n < 0 ? '−' : '') + 'USD ' + Math.round(Math.abs(n)).toLocaleString('es-AR');
+let usdSinCot = 0;
+// Cálculo del proyecto con TODO valuado en dólares blue: cada ingreso, gasto, impuesto y comisión
+// se convierte al blue promedio de SU fecha (si fue en dólares efectivo, vale esos dólares).
+function calcPjUSD(pjId) {
+  const orig = ST.movimientos;
+  const hoyB = blueRate();
+  const esc = (m, f) => {
+    const x = { ...m };
+    ['importeARS', 'ivaCredito', 'ivaDebito', 'impIIBB', 'impDC', 'impBanco', 'netoIngreso'].forEach(k => { if (typeof x[k] === 'number') x[k] = x[k] * f; });
+    x.importeARS = (m.importeARS !== undefined ? m.importeARS : m.importe) * f;
+    x.importe = x.importeARS; x.moneda = 'ARS'; x.tc = 1;
+    return x;
+  };
+  const movs = orig.filter(m => m.proyectoId === pjId).map(m => {
+    const ars = m.importeARS !== undefined ? m.importeARS : m.importe;
+    let f;
+    if (m.usdEfectivo && m.moneda === 'USD' && m.importe > 0 && ars > 0) f = m.importe / ars;   // dólares efectivo (marcados): valen lo que son
+    else {
+      let b = m.blueTc > 0 ? m.blueTc : blueAt(m.fecha);
+      if (!b) { b = hoyB; usdSinCot++; }
+      f = b > 0 ? 1 / b : 0;
+    }
+    return esc(m, f);
+  });
+  ST.movimientos = movs;
+  try { return calcPj(pjId); } finally { ST.movimientos = orig; }
+}
+function syncEfec() {
+  const usd = document.getElementById('mv-moneda')?.value === 'USD';
+  const blq = document.getElementById('mv-efec-blq'); if (blq) blq.style.display = usd ? '' : 'none';
+  const ck = document.getElementById('mv-efectivo'); if (ck && !usd) ck.checked = false;
+}
+document.getElementById('mv-moneda')?.addEventListener('change', syncEfec);
+function setValuacion(v) { ST.valuacion = v; saveSt(); renderLiquid(); }
+function setBlueManual() {
+  const v = parseFloat(document.getElementById('blue-manual')?.value);
+  if (!v || v <= 0) { alert('Ingresá un valor válido.'); return; }
+  ST.blueManual = v; saveSt(); renderLiquid();
+}
+function clearBlueManual() { ST.blueManual = 0; saveSt(); renderLiquid(); }
+setInterval(() => fetchBlue(false), 30 * 60 * 1000);
+
+// ═══════════════════════════════════════════════════════════
+// COTIZADOR DE VENTA DE PRODUCTOS
+// ═══════════════════════════════════════════════════════════
+let pvItems = [];
+let pvSavedId = null;
+const PV_PAGO_ARS = 'A convenir';
+const PV_PAGO_USD = 'En pesos al tipo de cambio oficial (BNA vendedor) del día de pago';
+
+function cotTab(which, btn) {
+  document.getElementById('cot-serv').style.display = which === 'serv' ? '' : 'none';
+  document.getElementById('cot-prod').style.display = which === 'prod' ? '' : 'none';
+  document.querySelectorAll('#cot-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (which === 'prod') { if (!pvItems.length) pvNueva(true); pvVendSel(); pvCalc(); }
+}
+function pvVendSel() {
+  const sel = document.getElementById('pv-vend'); if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Sin vendedor</option>' + (ST.vendedores || []).map(v => `<option value="${v}">${v}</option>`).join('');
+  sel.value = cur;
+  pvOnVend();
+}
+function pvOnVend() {
+  const v = document.getElementById('pv-vend')?.value;
+  const inp = document.getElementById('pv-com');
+  if (inp) { inp.disabled = !v; if (!v) inp.style.opacity = .5; else inp.style.opacity = 1; }
+}
+function pvOnMoneda() {
+  const m = gs('pv-moneda');
+  const f = document.getElementById('pv-pago');
+  if (f && (f.value === PV_PAGO_ARS || f.value === PV_PAGO_USD || !f.value)) f.value = m === 'USD' ? PV_PAGO_USD : PV_PAGO_ARS;
+  pvCalc();
+}
+function pvNueva(silent) {
+  if (!silent && pvItems.length && !confirm('¿Empezar una oferta nueva? Se vacía el formulario.')) return;
+  pvSavedId = null;
+  pvItems = [{ desc: '', cant: 1, costo: 0 }];
+  const cfg = ST.cfg || {};
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  set('pv-cliente', ''); set('pv-nombre', ''); set('pv-obs', '');
+  set('pv-validez', 15); set('pv-plazo', 'A convenir');
+  set('pv-moneda', 'USD'); set('pv-costomon', 'ARS'); set('pv-ivamode', 'sin');
+  set('pv-pago', PV_PAGO_USD);
+  set('pv-margen', cfg.margen ?? 25); set('pv-com', 3);
+  set('pv-iva', cfg.iva ?? 21); set('pv-iibb', cfg.iibb ?? 3); set('pv-dc', cfg.dc ?? 1.2);
+  set('pv-gan', cfg.gan ?? 35); set('pv-banco', cfg.banco ?? 0.6);
+  if (tcOficial > 1) set('pv-tc', tcOficial.toFixed(2));
+  pvVendSel(); pvRender(); pvCalc();
+}
+function pvAddItem() { pvItems.push({ desc: '', cant: 1, costo: 0 }); pvRender(); pvCalc(); }
+function pvDelItem(i) { pvItems.splice(i, 1); if (!pvItems.length) pvItems.push({ desc: '', cant: 1, costo: 0 }); pvRender(); pvCalc(); }
+function pvSet(i, k, v) {
+  pvItems[i][k] = k === 'desc' ? v : (parseFloat(v) || 0);
+  pvCalc();
+}
+function pvRender() {
+  const el = document.getElementById('pv-items'); if (!el) return;
+  el.innerHTML = pvItems.map((it, i) => `
+    <div class="pv-row">
+      <input type="text" placeholder="Descripción del producto" value="${(it.desc || '').replace(/"/g, '&quot;')}" oninput="pvSet(${i},'desc',this.value)">
+      <input type="number" min="0" step="any" value="${it.cant}" oninput="pvSet(${i},'cant',this.value)">
+      <input type="number" min="0" step="any" value="${it.costo || ''}" placeholder="0" oninput="pvSet(${i},'costo',this.value)">
+      <div class="pv-c" id="pv-pu-${i}">—</div>
+      <div class="pv-c" id="pv-st-${i}">—</div>
+      <button class="btn btn-s btn-d" onclick="pvDelItem(${i})">×</button>
+    </div>`).join('');
+}
+const pvFmtM = (n, mon) => mon === 'USD'
+  ? 'USD ' + n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  : '$' + Math.round(n).toLocaleString('es-AR');
+
+// Cálculo: precio de venta (sin IVA) para lograr el margen neto deseado,
+// con impuestos al cobro, Ganancias sobre la utilidad y comisión del vendedor.
+function pvCalc() {
+  const mon = gs('pv-moneda') || 'USD';
+  const costoMon = gs('pv-costomon') || 'ARS';
+  const ivaMode = gs('pv-ivamode') || 'sin';
+  const tc = gv('pv-tc') || tcOficial || 1;
+  const iva = gv('pv-iva'), iibb = gv('pv-iibb'), dc = gv('pv-dc'), gan = gv('pv-gan'), banco = gv('pv-banco');
+  const margen = gv('pv-margen');
+  const vend = gs('pv-vend');
+  const comPct = vend ? gv('pv-com') : 0;
+  const t = p100(iibb + dc + banco), g = p100(gan), c = p100(comPct), m = p100(margen);
+  const den = (1 - g) * (1 - t) - c;
+  const warn = document.getElementById('pv-warn');
+  let k = 0;
+  if (den > 0.05) { k = (m + 1 - g) / den; if (warn) warn.style.display = 'none'; }
+  else if (warn) { warn.style.display = ''; warn.textContent = 'Comisión + impuestos demasiado altos: no se puede calcular el precio.'; }
+  const costoArs = x => (x || 0) * (costoMon === 'USD' ? tc : 1) / (ivaMode === 'con_credito' ? 1 + p100(iva) : 1);
+  let cTot = 0, totDisp = 0;
+  const lines = pvItems.map((it, i) => {
+    const cu = costoArs(it.costo);
+    const pu = mon === 'USD' ? Math.round(cu * k / tc * 100) / 100 : Math.round(cu * k);
+    const st = Math.round(pu * (it.cant || 0) * 100) / 100;
+    cTot += cu * (it.cant || 0); totDisp += st;
+    const a = document.getElementById('pv-pu-' + i), b = document.getElementById('pv-st-' + i);
+    if (a) a.textContent = pu > 0 ? pvFmtM(pu, mon) : '—';
+    if (b) b.textContent = st > 0 ? pvFmtM(st, mon) : '—';
+    return { desc: it.desc, cant: it.cant, costo: it.costo, pu, st };
+  });
+  const ivaDisp = Math.round(totDisp * p100(iva) * 100) / 100;
+  const conIva = totDisp + ivaDisp;
+  const P = totDisp * (mon === 'USD' ? tc : 1);            // precio sin IVA en ARS
+  const impIIBB = P * p100(iibb), impDC = P * p100(dc), impBanco = P * p100(banco);
+  const comision = P * c;
+  const impGan = Math.max(0, P - impIIBB - impDC - impBanco - cTot) * g;
+  const util = P - cTot - impIIBB - impDC - impBanco - comision - impGan;
+  const totImp = impIIBB + impDC + impBanco + impGan;
+  const A = n => mon === 'USD' ? pvFmtM(n / tc, 'USD') : pvFmtM(n, 'ARS');
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('pv-r-costo', A(cTot)); set('pv-r-total', pvFmtM(totDisp, mon));
+  set('pv-r-iva', pvFmtM(ivaDisp, mon)); set('pv-r-coniva', pvFmtM(conIva, mon));
+  set('pv-r-util', A(util)); set('pv-r-utilpct', cTot > 0 ? (util / cTot * 100).toFixed(1) + '% sobre costo' : '');
+  set('pv-lbl-iva', 'IVA (' + iva + '%)');
+  set('pv-r-eq', mon === 'USD' ? 'Equivalente en pesos (TC $' + tc.toFixed(2) + '): ' + fmt(P * (1 + p100(iva))) : '');
+  const bd = document.getElementById('pv-bd');
+  if (bd) {
+    const row = (l, v, col) => `<div class="tr"><span style="color:var(--muted);">${l}</span><span style="font-family:'DM Mono',monospace;${col ? 'color:' + col + ';' : ''}">${v}</span></div>`;
+    bd.innerHTML = cTot > 0 ? [
+      row('Costo de los productos', A(cTot)),
+      row(`IIBB ${iibb}%`, A(impIIBB), 'var(--red)'),
+      row(`Déb/Créd ${dc}%`, A(impDC), 'var(--red)'),
+      row(`Gs. bancarios ${banco}%`, A(impBanco), 'var(--red)'),
+      comPct > 0 ? row(`Comisión ${vend} ${comPct}%`, A(comision), 'var(--red)') : '',
+      row(`Ganancias ${gan}% (sobre la utilidad)`, A(impGan), 'var(--red)'),
+      row('Utilidad neta', A(util), 'var(--green)')
+    ].join('') : '<div style="color:var(--muted);font-size:13px;">Cargá productos y costos para ver el desglose.</div>';
+  }
+  return { mon, costoMon, ivaMode, tc, iva, iibb, dc, gan, banco, margen, vend, comPct, lines,
+    cDirec: cTot, totDisp, ivaDisp, conIva, precFinal: P, impIVA: P * p100(iva), precConIVA: P * (1 + p100(iva)),
+    util, comision, impIIBB, impDC, impBanco, impGan, totImpSinIVA: totImp };
+}
+function pvGuardar(silent) {
+  const d = pvCalc();
+  const validos = d.lines.filter(l => l.desc && l.cant > 0 && l.pu > 0);
+  if (!validos.length) { alert('Cargá al menos un producto con descripción, cantidad y costo.'); return null; }
+  const base = {
+    tipo: 'producto', nombre: gs('pv-nombre') || 'Oferta de productos', cliente: gs('pv-cliente'),
+    moneda: d.mon, tc: d.tc, costoMon: d.costoMon, ivaMode: d.ivaMode,
+    items: validos, margen: d.margen, vendedor: d.vend, comPct: d.comPct,
+    iva: d.iva, iibb: d.iibb, dc: d.dc, gan: d.gan, banco: d.banco,
+    validez: gv('pv-validez') || 15, pago: gs('pv-pago'), plazo: gs('pv-plazo'), obs: gs('pv-obs'),
+    totDisp: d.totDisp, ivaDisp: d.ivaDisp, conIva: d.conIva,
+    cDirec: d.cDirec, precFinal: d.precFinal, impIVA: d.impIVA, precConIVA: d.precConIVA,
+    util: d.util, comision: d.comision, impIIBB: d.impIIBB, impDC: d.impDC, impBanco: d.impBanco,
+    impGan: d.impGan, totImpSinIVA: d.totImpSinIVA
+  };
+  const idx = pvSavedId ? ST.cotizaciones.findIndex(x => x.id === pvSavedId) : -1;
+  if (idx >= 0) {
+    ST.cotizaciones[idx] = { ...ST.cotizaciones[idx], ...base };
+  } else {
+    const yr = new Date().getFullYear();
+    let n = ST.cotizaciones.filter(x => x.tipo === 'producto').length + 1, num;
+    do { num = 'OF-' + yr + '-' + String(n).padStart(3, '0'); n++; } while (ST.cotizaciones.some(x => x.numero === num));
+    const rec = { id: uid(), numero: num, fecha: new Date().toLocaleDateString('es-AR'), fechaISO: hoyLocal(), ...base };
+    ST.cotizaciones.unshift(rec); pvSavedId = rec.id;
+  }
+  saveSt();
+  if (!silent) alert('Oferta guardada.');
+  return ST.cotizaciones.find(x => x.id === pvSavedId);
+}
+function pvGenerar() {
+  const q = pvGuardar(true); if (!q) return;
+  pvAbrirOferta(q);
+}
+function pvCargar(id) {
+  const q = ST.cotizaciones.find(x => x.id === id); if (!q) return;
+  goTo('p-cotizador', document.querySelector('.nb[onclick*="p-cotizador"]'));
+  cotTab('prod', document.getElementById('cot-tab-prod'));
+  pvSavedId = q.id;
+  pvItems = q.items.map(l => ({ desc: l.desc, cant: l.cant, costo: l.costo }));
+  const set = (i, v) => { const el = document.getElementById(i); if (el) el.value = v ?? ''; };
+  set('pv-cliente', q.cliente); set('pv-nombre', q.nombre); set('pv-obs', q.obs);
+  set('pv-validez', q.validez); set('pv-plazo', q.plazo); set('pv-pago', q.pago);
+  set('pv-moneda', q.moneda); set('pv-costomon', q.costoMon); set('pv-ivamode', q.ivaMode); set('pv-tc', q.tc);
+  set('pv-margen', q.margen); set('pv-com', q.comPct || 3);
+  set('pv-iva', q.iva); set('pv-iibb', q.iibb); set('pv-dc', q.dc); set('pv-gan', q.gan); set('pv-banco', q.banco);
+  pvVendSel(); set('pv-vend', q.vendedor); pvOnVend();
+  pvRender(); pvCalc();
+}
+function pvAbrirOferta(q) {
+  const html = pvOfertaHtml(q);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const w = window.open(url, '_blank');
+  if (!w) {
+    const w2 = window.open('', '_blank');
+    if (w2) { w2.document.write(html); w2.document.close(); }
+    else alert('El navegador bloqueó la ventana emergente. Permitila para este sitio.');
+  }
+}
+function pvOfertaHtml(q) {
+  const empresa = ST.cfg?.empresa || 'Bottino Ingeniería';
+  const slogan = ST.cfg?.slogan || '';
+  const logo = ST.logoDataUrl ? `<img src="${ST.logoDataUrl}" style="max-height:70px;max-width:220px;">` : `<div style="font-size:22px;font-weight:bold;">${empresa}</div>`;
+  const esc = s => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const M = n => pvFmtM(n, q.moneda);
+  const filas = q.items.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td class="r">${l.cant}</td><td class="r">${M(l.pu)}</td><td class="r">${M(l.st)}</td></tr>`).join('');
+  const f = (q.fechaISO ? q.fechaISO.split('-').reverse().join('/') : q.fecha);
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Oferta ${q.numero} — ${esc(empresa)}</title>
+  <style>
+    body{font-family:Arial,sans-serif;font-size:12px;color:#1a1a18;margin:2cm;}
+    .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1a1a18;padding-bottom:12px;margin-bottom:18px;}
+    h1{font-size:18px;margin:0 0 4px;} .sub{color:#7a7a74;font-size:11px;}
+    table{width:100%;border-collapse:collapse;margin:14px 0;}
+    th{background:#1a1a18;color:#fff;padding:7px 8px;text-align:left;font-size:11px;}
+    td{padding:7px 8px;border-bottom:1px solid #e5e5df;font-size:11.5px;vertical-align:top;}
+    .r{text-align:right;white-space:nowrap;} .tot td{border:none;padding:4px 8px;font-size:12px;}
+    .tot .big td{font-size:14px;font-weight:bold;border-top:2px solid #1a1a18;padding-top:8px;}
+    .cond{margin-top:18px;font-size:11.5px;line-height:1.6;} .cond b{display:inline-block;min-width:130px;}
+    .bar{text-align:center;margin:0 0 20px;padding:12px;background:#f0f0ea;border-radius:8px;}
+    @media print{body{margin:1.2cm;} .no-print{display:none!important;}}
+  </style></head><body>
+  <div class="bar no-print"><button onclick="window.print()" style="padding:10px 30px;background:#1a1a18;color:#fff;border:none;border-radius:8px;font-size:15px;cursor:pointer;">🖨 Guardar / Imprimir PDF</button>
+  <span style="font-size:12px;color:#7a7a74;margin-left:10px;">Elegí "Guardar como PDF" en el diálogo de impresión</span></div>
+  <div class="head"><div>${logo}<div class="sub">${esc(slogan === 'Diego · Eze · Gabi' ? '' : slogan)}</div></div>
+    <div style="text-align:right;"><h1>OFERTA COMERCIAL</h1><div class="sub">N° ${q.numero}</div><div class="sub">Fecha: ${f}</div><div class="sub">Válida por ${q.validez} días</div></div></div>
+  <div><b>Cliente:</b> ${esc(q.cliente) || '—'}</div>
+  ${q.nombre ? `<div style="margin-top:4px;"><b>Referencia:</b> ${esc(q.nombre)}</div>` : ''}
+  <table><tr><th style="width:30px;">#</th><th>Descripción</th><th class="r" style="width:50px;">Cant.</th><th class="r" style="width:120px;">Precio unit. (sin IVA)</th><th class="r" style="width:120px;">Subtotal</th></tr>${filas}</table>
+  <table class="tot" style="width:55%;margin-left:auto;">
+    <tr><td>Subtotal (sin IVA)</td><td class="r">${M(q.totDisp)}</td></tr>
+    <tr><td>IVA (${q.iva}%)</td><td class="r">${M(q.ivaDisp)}</td></tr>
+    <tr class="big"><td>TOTAL</td><td class="r">${M(q.conIva)}</td></tr></table>
+  <div class="cond">
+    <div><b>Moneda:</b> ${q.moneda === 'USD' ? 'Dólares estadounidenses (USD)' : 'Pesos argentinos (ARS)'}</div>
+    ${q.pago ? `<div><b>Forma de pago:</b> ${esc(q.pago)}</div>` : ''}
+    ${q.plazo ? `<div><b>Plazo de entrega:</b> ${esc(q.plazo)}</div>` : ''}
+    <div><b>Validez de la oferta:</b> ${q.validez} días corridos desde la fecha de emisión</div>
+    ${q.obs ? `<div style="margin-top:6px;"><b>Observaciones:</b> ${esc(q.obs).replace(/\n/g, '<br>')}</div>` : ''}
+  </div>
+  <div style="margin-top:40px;font-size:10px;color:#aaa;text-align:right;">${esc(empresa)}</div>
+  </body></html>`;
+}
+function pvVer(c) {
+  const mon = c.moneda;
+  const A = n => mon === 'USD' ? pvFmtM(n / c.tc, 'USD') : pvFmtM(n, 'ARS');
+  const row = (l, v, col) => `<div class="tr"><span style="color:var(--muted);">${l}</span><span style="font-family:'DM Mono',monospace;${col ? 'color:' + col + ';' : ''}">${v}</span></div>`;
+  document.getElementById('det-cotiz').innerHTML = `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;">
+      <div><div style="font-size:16px;font-weight:500;">${c.nombre}</div>
+        <div style="font-size:12px;color:var(--muted);">${c.numero || ''} · ${c.cliente || '—'} · ${c.fecha}${mon === 'USD' ? ' · TC $' + c.tc : ''}</div></div>
+      <button class="btn btn-s btn-d" onclick="elimCotiz('${c.id}')">Eliminar</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:1rem;">
+      <button class="btn btn-p btn-s" onclick="pvAbrirOferta(ST.cotizaciones.find(x=>x.id==='${c.id}'))">Generar oferta</button>
+      <button class="btn btn-s" onclick="pvCargar('${c.id}')">Editar</button>
+    </div>
+    ${c.items.map(l => `<div class="ri"><span style="color:var(--muted);">${l.cant} × ${l.desc}</span><span style="font-family:'DM Mono',monospace;">${pvFmtM(l.st, mon)}</span></div>`).join('')}
+    <div class="div"></div>
+    ${row('Costo de los productos', A(c.cDirec))}
+    ${row('Impuestos al cobro', A(c.impIIBB + c.impDC + c.impBanco), 'var(--red)')}
+    ${c.comision > 0 ? row('Comisión ' + c.vendedor + ' (' + c.comPct + '%)', A(c.comision), 'var(--red)') : ''}
+    ${row('Ganancias (' + c.gan + '%)', A(c.impGan), 'var(--red)')}
+    ${row('Utilidad neta', A(c.util), 'var(--green)')}
+    <div class="tr big"><span>Precio sin IVA</span><span style="font-family:'DM Mono',monospace;color:var(--green);">${pvFmtM(c.totDisp, mon)}</span></div>
+    ${row('IVA (' + c.iva + '%)', pvFmtM(c.ivaDisp, mon), 'var(--amber)')}
+    <div class="tr big"><span>Precio con IVA</span><span style="font-family:'DM Mono',monospace;color:var(--blue);">${pvFmtM(c.conIva, mon)}</span></div>
+  </div>`;
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -2093,6 +2676,7 @@ async function init() {
   renderResumen();
   recalc();
   fetchTC();
+  fetchBlue(false);
   // Show loaded indicator
   const ind = document.getElementById('save-indicator');
   if (ind) { ind.textContent = '✓ Datos cargados'; setTimeout(()=>ind.textContent='',2000); }
