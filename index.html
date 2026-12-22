@@ -848,7 +848,7 @@ function agregarVend() {
   if (ST.vendedores.includes(n)) { alert('Ya existe.'); return; }
   ST.vendedores.push(n); saveSt();
   document.getElementById('nuevo-vend').value = '';
-  renderVends();
+  renderVends(); try { pvVendSel(); } catch(e) {}
 }
 function renderVends() {
   const el = document.getElementById('lista-vend');
@@ -857,7 +857,7 @@ function renderVends() {
     `<div class="ri"><span style="font-size:13px;">${v}</span><button class="btn btn-s btn-d" onclick="elimVend(${i})">×</button></div>`
   ).join('');
 }
-function elimVend(i) { ST.vendedores.splice(i,1); saveSt(); renderVends(); }
+function elimVend(i) { ST.vendedores.splice(i,1); saveSt(); renderVends(); try { pvVendSel(); } catch(e) {} }
 
 // ═══════════════════════════════════════════════════════════
 // MODAL PROYECTO
