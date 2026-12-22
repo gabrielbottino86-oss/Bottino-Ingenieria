@@ -1817,7 +1817,7 @@ function renderLiquid() {
   const transfs = ST.transferencias || [];
   const yaTransfEGaDiego = transfs.filter(t=>t.de==='eyg'&&t.a==='diego').reduce((s,t)=>s+(t.montoARS||t.monto),0);
   const yaTransfDiegoAEG = transfs.filter(t=>t.de==='diego'&&t.a==='eyg').reduce((s,t)=>s+(t.montoARS||t.monto),0);
-  const pendiente = transf - yaTransfEGaDiego + yaTransfDiegoAEG; // still owed to Diegodad Diego + gastos que pagó Diego
+  const pendiente = (modo === 'usd' ? pjIds.reduce((s, id) => s + calcPj(id).transferenciaADiego, 0) : transf) - yaTransfEGaDiego + yaTransfDiegoAEG; // still owed to Diegodad Diego + gastos que pagó Diego
   const quedaEG = tE + tGb;
   const pos = n => n >= 0 ? 'var(--green)' : 'var(--red)';
   const br = blueRate();
