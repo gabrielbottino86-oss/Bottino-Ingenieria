@@ -1,4 +1,4 @@
-# Build: 2026-12-22-v6
+# Build: 2026-12-22-v9
 from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 import json, os
@@ -196,43 +196,45 @@ def api_blue():
 
 
 # ---- Historial del dólar blue (promedio compra/venta por día), caché 6 hs ----
-_hist_cache = {'t': 0, 'data': None}
+_hist_cache = {}
 
 @app.route('/api/blue-hist')
 def api_blue_hist():
     import time
+    serie = 'oficial' if request.args.get('serie') == 'oficial' else 'blue'
     desde = request.args.get('desde', '2025-01-01')
     now = time.time()
-    if not (_hist_cache['data'] and now - _hist_cache['t'] < 21600):
+    c = _hist_cache.get(serie)
+    if not (c and c['data'] and now - c['t'] < 21600):
         data = {}
         try:
             arr = _http_json('https://api.bluelytics.com.ar/v2/evolution.json')
             for x in arr:
-                if str(x.get('source', '')).lower() != 'blue':
+                if str(x.get('source', '')).lower() != serie:
                     continue
                 f = str(x.get('date', ''))[:10]
                 b, s_ = float(x.get('value_buy') or 0), float(x.get('value_sell') or 0)
                 if f and b > 0 and s_ > 0:
-                    data[f] = round((b + s_) / 2, 2)
+                    # blue: promedio compra/venta; oficial: vendedor (BNA)
+                    data[f] = round((b + s_) / 2, 2) if serie == 'blue' else round(s_, 2)
         except Exception as e:
-            print('[blue-hist] bluelytics fallo:', e)
+            print('[hist] bluelytics fallo:', e)
         if not data:
             try:
-                arr = _http_json('https://api.argentinadatos.com/v1/cotizaciones/dolares/blue')
+                arr = _http_json('https://api.argentinadatos.com/v1/cotizaciones/dolares/' + serie)
                 for x in arr:
                     f = str(x.get('fecha', ''))[:10]
                     b, s_ = float(x.get('compra') or 0), float(x.get('venta') or 0)
                     if f and b > 0 and s_ > 0:
-                        data[f] = round((b + s_) / 2, 2)
+                        data[f] = round((b + s_) / 2, 2) if serie == 'blue' else round(s_, 2)
             except Exception as e:
-                print('[blue-hist] argentinadatos fallo:', e)
+                print('[hist] argentinadatos fallo:', e)
         if data:
-            _hist_cache['t'] = now
-            _hist_cache['data'] = data
-    data = _hist_cache['data']
-    if not data:
+            _hist_cache[serie] = {'t': now, 'data': data}
+    c = _hist_cache.get(serie)
+    if not c or not c['data']:
         return jsonify({'ok': False})
-    return jsonify({'ok': True, 'hist': {k: v for k, v in data.items() if k >= desde}})
+    return jsonify({'ok': True, 'hist': {k: v for k, v in c['data'].items() if k >= desde}})
 
 # In-memory PDF storage
 _pdf_store = {}
