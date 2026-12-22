@@ -1347,7 +1347,7 @@ function calcPj(pjId) {
         return s + (m.importe / 1.21); // USD bruto → neto
       } else {
         const arsB = m.importeARS !== undefined ? m.importeARS : m.importe;
-        const tc = (m.tc && m.tc > 100) ? m.tc : tcRef;
+        const tc = (m.tc && m.tc > 100) ? m.tc : (ofAt(m.fecha) || tcRef);   // TC oficial de la fecha del cobro
         return s + (arsB / tc / 1.21); // ARS bruto → USD bruto → USD neto
       }
     }, 0);
@@ -1505,7 +1505,8 @@ function renderDetPj(id) {
     <div id="tf-${id}">
       ${c.montoCotiz>0?`
       <div style="background:var(--surface2);border-radius:var(--r);padding:.9rem 1rem;margin-bottom:1rem;">
-        <div style="font-size:11px;font-weight:500;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;">Seguimiento de cobros</div>
+        <div style="font-size:11px;font-weight:500;color:var(--muted);margin-bottom:2px;text-transform:uppercase;letter-spacing:.05em;">Seguimiento de cobros</div>
+        <div style="font-size:11px;color:var(--hint);margin-bottom:8px;">Contra la cotización en USD: cada cobro en pesos se pasa al dólar <strong>oficial</strong> de su fecha (o al TC que cargaste en el movimiento). No usa el blue.</div>
         <table class="st">
           <tr>
             <td style="color:var(--muted);">Total proyecto neto (sin IVA)</td>
@@ -2213,6 +2214,56 @@ function blueAt(fecha) {
   }
   return 0;
 }
+// ---- Dólar OFICIAL histórico (TC de cada cobro para medir el seguimiento contra la cotización en USD) ----
+let oficialHistTried = false;
+function ofAt(fecha) {
+  const H = ST.oficialHist || {};
+  if (!fecha) return 0;
+  if (H[fecha] > 0) return H[fecha];
+  const d = new Date(fecha + 'T12:00:00');
+  for (let i = 1; i <= 10; i++) {
+    d.setDate(d.getDate() - 1);
+    const k = d.toLocaleDateString('en-CA');
+    if (H[k] > 0) return H[k];
+  }
+  return 0;
+}
+function parseEvolOf(arr, desde) {
+  const out = {};
+  (arr || []).forEach(x => {
+    if (String(x.source).toLowerCase() !== 'oficial') return;
+    const f = String(x.date || '').slice(0, 10);
+    const s = parseFloat(x.value_sell);
+    if (f && f >= desde && s > 0) out[f] = Math.round(s * 100) / 100;
+  });
+  return out;
+}
+async function cargarOficialHist() {
+  if (oficialHistTried) return;
+  const fechas = (ST.movimientos || []).filter(m => m.tipo === 'ingreso' && !(m.tc > 100)).map(m => m.fecha).filter(Boolean).sort();
+  if (!fechas.length || !fechas.some(f => !ofAt(f))) return;
+  oficialHistTried = true;
+  const desde = fechas[0];
+  let hist = null;
+  try {
+    const r = await fetch(FLASK_API + '/api/blue-hist?serie=oficial&desde=' + desde);
+    const d = await r.json();
+    if (d && d.ok && d.hist && Object.keys(d.hist).length) hist = d.hist;
+  } catch(e) {}
+  if (!hist) {
+    try {
+      const r = await fetch('https://api.bluelytics.com.ar/v2/evolution.json');
+      const h2 = parseEvolOf(await r.json(), desde);
+      if (Object.keys(h2).length) hist = h2;
+    } catch(e) {}
+  }
+  if (hist) {
+    if (!ST.oficialHist) ST.oficialHist = {};
+    Object.assign(ST.oficialHist, hist);
+    if (ST.proyectos && ST.proyectos.length) saveSt();
+  }
+  return hist;
+}
 function parseEvol(arr, desde) {
   const out = {};
   (arr || []).forEach(x => {
@@ -2702,7 +2753,7 @@ async function init() {
   recalc();
   fetchTC();
   fetchBlue(false);
-  cargarBlueHist().then(() => { try { renderResumen(); renderPjLista(); if (ST.selPj) renderDetPj(ST.selPj); } catch(e) {} });
+  Promise.all([cargarBlueHist(), cargarOficialHist()]).then(() => { try { renderResumen(); renderPjLista(); if (ST.selPj) renderDetPj(ST.selPj); } catch(e) {} });
   // Show loaded indicator
   const ind = document.getElementById('save-indicator');
   if (ind) { ind.textContent = '✓ Datos cargados'; setTimeout(()=>ind.textContent='',2000); }
