@@ -323,8 +323,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
       <div><strong>Importe cobrado al cliente</strong> (con IVA incluido)</div>
       <div style="color:var(--red);">− IVA débito = importe × tasa / (1 + tasa)</div>
       <div style="color:var(--red);">− IIBB = neto gravado × %IIBB</div>
-      <div style="color:var(--red);">− Déb/Créd bancario = neto gravado × %DC</div>
-      <div style="color:var(--red);">− Gastos bancarios = neto gravado × %banco</div>
+      <div style="color:var(--red);">− Déb/Créd bancario = importe cobrado (con IVA) × %DC</div>
+      <div style="color:var(--red);">− Gastos bancarios = importe cobrado (con IVA) × %banco</div>
       <div style="border-top:.5px solid var(--border);padding-top:8px;margin-top:4px;color:var(--green);"><strong>= Ingreso neto disponible</strong></div>
     </div>
     <p style="font-size:13px;color:var(--muted);">El ingreso neto es lo que efectivamente queda disponible después de cumplir las obligaciones impositivas sobre cada cobro.</p>
@@ -418,8 +418,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
       <div>Importe cobrado al cliente (con IVA incluido)</div>
       <div style="color:var(--red);">− IVA débito = importe × tasa / (1 + tasa)</div>
       <div style="color:var(--red);">− IIBB = neto × %IIBB</div>
-      <div style="color:var(--red);">− Déb/Créd = neto × %DC</div>
-      <div style="color:var(--red);">− Gs. bancarios = neto × %banco</div>
+      <div style="color:var(--red);">− Déb/Créd = importe cobrado (con IVA) × %DC</div>
+      <div style="color:var(--red);">− Gs. bancarios = importe cobrado (con IVA) × %banco</div>
       <div style="border-top:.5px solid var(--border);padding-top:8px;color:var(--green);font-weight:600;">= Ingreso neto disponible</div>
     </div>
   </div>
@@ -1066,8 +1066,8 @@ function updPrev() {
     const neto = impARS / (1 + p100(tasa));
     const ivaD = impARS - neto;
     const impIIBB = neto * p100(iibb);
-    const impDC = neto * p100(dc);
-    const impBanco = neto * p100(banco);
+    const impDC = impARS * p100(dc);          // sobre lo que realmente entra al banco (con IVA)
+    const impBanco = impARS * p100(banco);
     const netoF = neto - impIIBB - impDC - impBanco;
     prev.style.display = 'block';
     prev.innerHTML = `<strong>Desglose (IVA incluido):</strong> Neto gravado <strong>${fmt(neto)}</strong> · IVA débito <strong>${fmt(ivaD)}</strong> · IIBB <strong>${fmt(impIIBB)}</strong> · Déb/Créd <strong>${fmt(impDC)}</strong> · Gs.bancarios <strong>${fmt(impBanco)}</strong> → <strong>Neto disponible: ${fmt(netoF)}</strong>`;
@@ -1210,8 +1210,9 @@ function guardarMov() {
     mov.tc = ingTcVal > 100 ? ingTcVal : (moneda === 'USD' ? tcMov : 0);
     mov.ivaDebito = impARS - neto;
     mov.impIIBB = neto * p100(iibb);
-    mov.impDC = neto * p100(dc);
-    mov.impBanco = neto * p100(banco_);
+    mov.impDC = impARS * p100(dc);          // sobre el cobro con IVA (lo que se mueve en el banco)
+    mov.impBanco = impARS * p100(banco_);
+    mov.baseBanco = 'bruto';
     mov.netoIngreso = neto - mov.impIIBB - mov.impDC - mov.impBanco;
     mov.ivatasa = tasa;
     mov.iibbPct = iibb;
@@ -2061,7 +2062,8 @@ function recalc() {
   const cDirec = cIng+cObra+cTrasl+cOtros;
   const marPct = gv('ci-margen'); const util = cDirec*p100(marPct); const precBase = cDirec+util;
   const iva=gv('ci-iva'),iibb=gv('ci-iibb'),dc=gv('ci-dc'),gan=gv('ci-gan'),banco=gv('ci-banco');
-  const impIIBB=precBase*p100(iibb),impDC=precBase*p100(dc),impBanco=precBase*p100(banco),impGan=precBase*p100(gan);
+  const fIva=1+p100(iva);  // Déb/Créd y bancarios se aplican sobre el cobro con IVA
+  const impIIBB=precBase*p100(iibb),impDC=precBase*p100(dc)*fIva,impBanco=precBase*p100(banco)*fIva,impGan=precBase*p100(gan);
   const totImpSinIVA=impIIBB+impDC+impBanco+impGan;
   const precFinal=precBase+totImpSinIVA;
   const impIVA=precFinal*p100(iva); const precConIVA=precFinal+impIVA;
@@ -2488,7 +2490,7 @@ function pvCalc() {
   const margen = gv('pv-margen');
   const vend = gs('pv-vend');
   const comPct = vend ? gv('pv-com') : 0;
-  const t = p100(iibb + dc + banco), g = p100(gan), c = p100(comPct), m = p100(margen);
+  const t = p100(iibb + (dc + banco) * (1 + p100(iva))), g = p100(gan), c = p100(comPct), m = p100(margen);  // Déb/Créd y bancarios sobre el cobro con IVA
   const den = (1 - g) * (1 - t) - c;
   const warn = document.getElementById('pv-warn');
   let k = 0;
@@ -2509,7 +2511,7 @@ function pvCalc() {
   const ivaDisp = Math.round(totDisp * p100(iva) * 100) / 100;
   const conIva = totDisp + ivaDisp;
   const P = totDisp * (mon === 'USD' ? tc : 1);            // precio sin IVA en ARS
-  const impIIBB = P * p100(iibb), impDC = P * p100(dc), impBanco = P * p100(banco);
+  const impIIBB = P * p100(iibb), impDC = P * p100(dc) * (1 + p100(iva)), impBanco = P * p100(banco) * (1 + p100(iva));
   const comision = P * c;
   const impGan = Math.max(0, P - impIIBB - impDC - impBanco - cTot) * g;
   const util = P - cTot - impIIBB - impDC - impBanco - comision - impGan;
@@ -2734,8 +2736,32 @@ window.addEventListener('beforeunload', () => {
 });
 
 // Async init - load data from file then render
+// Migración única: Déb/Créd y gastos bancarios de los ingresos ya cargados pasan a calcularse
+// sobre el importe cobrado con IVA (antes sobre el neto). Se guardan los valores anteriores
+// en cada movimiento (impDCold, impBancoOld, netoIngresoOld) para poder revertir.
+function migrarBancoBruto() {
+  if (ST.migBancoBruto || !ST.movimientos || !ST.movimientos.length) return false;
+  let n = 0, delta = 0;
+  ST.movimientos.forEach(m => {
+    if (m.tipo !== 'ingreso' || m.baseBanco === 'bruto') return;
+    const a = m.importeARS || 0, iv = m.ivaDebito || 0;
+    const f = (a - iv) > 0 ? a / (a - iv) : 1;      // 1 + tasa de IVA del cobro
+    if (f > 1.0001) {
+      m.impDCold = m.impDC || 0; m.impBancoOld = m.impBanco || 0; m.netoIngresoOld = m.netoIngreso || 0;
+      const nDC = (m.impDC || 0) * f, nB = (m.impBanco || 0) * f;
+      const dif = (nDC - (m.impDC || 0)) + (nB - (m.impBanco || 0));
+      m.impDC = nDC; m.impBanco = nB; m.netoIngreso = (m.netoIngreso || 0) - dif;
+      delta += dif; n++;
+    }
+    m.baseBanco = 'bruto';
+  });
+  ST.migBancoBruto = { fecha: new Date().toISOString().slice(0, 10), movimientos: n, impuestoAdicional: Math.round(delta) };
+  return true;
+}
+
 async function init() {
   await cargarDatos();
+  if (migrarBancoBruto() && ST.proyectos && ST.proyectos.length) saveSt();
   if (!ST.horas) ST.horas = [];
   if (!ST.transferencias) ST.transferencias = [];
   if (!ST.vendedores) ST.vendedores = [];
