@@ -58,10 +58,10 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .div{height:.5px;background:var(--border);margin:1rem 0;}
 .tg{width:38px;height:21px;border-radius:11px;background:var(--border-strong);border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
 .tg.on{background:var(--accent);}.tg::after{content:'';position:absolute;width:15px;height:15px;background:white;border-radius:50%;top:3px;left:3px;transition:left .2s;}.tg.on::after{left:20px;}
-.pv-row{display:grid;grid-template-columns:minmax(180px,3fr) 70px 110px 120px 120px 34px;gap:6px;margin-bottom:6px;align-items:center;}
+.pv-row{display:grid;grid-template-columns:minmax(170px,3fr) 64px 100px 72px 78px 112px 112px 84px 34px;min-width:900px;gap:6px;margin-bottom:6px;align-items:center;}
 .pv-row input{width:100%;padding:7px 8px;border:.5px solid var(--border-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;}
 .pv-c{font-family:'DM Mono',monospace;font-size:12px;text-align:right;color:var(--muted);}
-.pv-head{display:grid;grid-template-columns:minmax(180px,3fr) 70px 110px 120px 120px 34px;gap:6px;font-size:11px;color:var(--muted);margin-bottom:4px;}
+.pv-head{display:grid;grid-template-columns:minmax(170px,3fr) 64px 100px 72px 78px 112px 112px 84px 34px;min-width:900px;gap:6px;font-size:11px;color:var(--muted);margin-bottom:4px;}
 .usdln{font-size:11px;color:var(--muted);font-weight:400;margin-top:1px;}.st{width:100%;font-size:13px;border-collapse:collapse;}.st td{padding:5px 0;}.st td:last-child{text-align:right;font-weight:500;font-family:'DM Mono',monospace;}
 .st tr.tot td{border-top:.5px solid var(--border);padding-top:10px;font-weight:600;font-size:14px;}
 .tr{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;}.tr.big{font-weight:500;font-size:15px;border-top:.5px solid var(--border);padding-top:10px;margin-top:4px;}
@@ -200,7 +200,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
   </div>
   <div id="cot-prod" style="display:none;">
     <div class="ph"><div><div class="pt">Venta de productos</div><div class="ps">Precio calculado con impuestos, margen y comisión; la oferta sale sin los costos internos</div></div>
-      <div style="display:flex;gap:8px;"><button class="btn" onclick="pvNueva()">Nueva</button><button class="btn" onclick="pvGuardar()">Guardar</button><button class="btn btn-p" onclick="pvGenerar()">Generar oferta</button></div>
+      <div style="display:flex;gap:8px;"><button class="btn" onclick="pvNueva()">Nueva</button><button class="btn" onclick="pvGuardar()">Guardar</button><button class="btn" onclick="pvDescargarWord()">Descargar Word</button><button class="btn btn-p" onclick="pvGenerar()">Generar oferta</button></div>
     </div>
     <div class="card"><div class="ct">Datos de la oferta</div>
       <div class="fg g2"><div class="f"><label>Cliente</label><input id="pv-cliente" type="text" placeholder="Ej: Empresa SA"></div><div class="f"><label>Referencia / título</label><input id="pv-nombre" type="text" placeholder="Ej: Provisión de materiales eléctricos"></div></div>
@@ -217,15 +217,15 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     </div>
     <div class="card"><div class="ct">Productos</div>
       <div style="overflow-x:auto;">
-        <div class="pv-head"><span>Descripción</span><span>Cant.</span><span>Costo unit.</span><span style="text-align:right;">Precio unit.</span><span style="text-align:right;">Subtotal</span><span></span></div>
+        <div class="pv-head"><span>Descripción</span><span>Cant.</span><span>Costo lista</span><span title="Descuento especial que te hicieron sobre el costo">Desc. %</span><span title="Vacío = usa el margen general">Margen %</span><span style="text-align:right;">Precio unit.</span><span style="text-align:right;">Subtotal</span><span style="text-align:right;" title="Utilidad neta real del producto sobre su costo, luego de impuestos y comisión">Neto real</span><span></span></div>
         <div id="pv-items"></div>
       </div>
       <button class="btn btn-s" onclick="pvAddItem()" style="margin-top:6px;">+ Agregar producto</button>
     </div>
     <div class="card"><div class="ct">Margen, comisión e impuestos</div>
       <div class="fg g3">
-        <div class="f"><label>Margen de utilidad neta (% sobre costo)</label><input type="number" id="pv-margen" min="0" step="1" oninput="pvCalc()"><div class="tip">Lo que queda libre después de impuestos y comisión</div></div>
-        <div class="f"><label>Vendedor</label><select id="pv-vend" onchange="pvOnVend();pvCalc()"><option value="">Sin vendedor</option></select></div>
+        <div class="f"><label>Tipo de margen</label><select id="pv-mtipo" onchange="pvCalc()"><option value="neto">Neto (lo que queda libre)</option><option value="bruto">Bruto sobre costo</option></select><div class="tip" id="pv-mtipo-tip"></div></div><div class="f"><label id="pv-margen-lbl">Margen general (% sobre costo)</label><input type="number" id="pv-margen" min="0" step="1" oninput="pvCalc()"><div class="tip">Se usa en los productos que no tienen margen propio</div></div>
+        <div class="f"><label>Vendedor</label><select id="pv-vend" onchange="pvOnVend();pvCalc()"><option value="">Sin vendedor</option></select></div><div class="f"><label>El descuento especial se usa para</label><select id="pv-dmodo" onchange="pvCalc()"><option value="precio">Bajar el precio al cliente</option><option value="ganancia">Aumentar mi ganancia</option></select></div>
         <div class="f"><label>Comisión (% del precio sin IVA)</label><input type="number" id="pv-com" min="0" step="0.5" value="3" oninput="pvCalc()"></div>
       </div>
       <div class="fg g4"><div class="f"><label>IVA (%)</label><input type="number" id="pv-iva" step="0.5" oninput="pvCalc()"></div><div class="f"><label>IIBB (%)</label><input type="number" id="pv-iibb" step="0.1" oninput="pvCalc()"></div><div class="f"><label>Déb/Créd (%)</label><input type="number" id="pv-dc" step="0.1" oninput="pvCalc()"></div><div class="f"><label>Ganancias (%)</label><input type="number" id="pv-gan" step="1" oninput="pvCalc()"></div></div>
@@ -2444,23 +2444,25 @@ function pvOnMoneda() {
 function pvNueva(silent) {
   if (!silent && pvItems.length && !confirm('¿Empezar una oferta nueva? Se vacía el formulario.')) return;
   pvSavedId = null;
-  pvItems = [{ desc: '', cant: 1, costo: 0 }];
+  pvItems = [{ desc: '', cant: 1, costo: 0, descPct: 0, margen: null }];
   const cfg = ST.cfg || {};
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   set('pv-cliente', ''); set('pv-nombre', ''); set('pv-obs', '');
   set('pv-validez', 15); set('pv-plazo', 'A convenir');
   set('pv-moneda', 'USD'); set('pv-costomon', 'ARS'); set('pv-ivamode', 'sin');
   set('pv-pago', PV_PAGO_USD);
-  set('pv-margen', cfg.margen ?? 25); set('pv-com', 3);
+  set('pv-margen', cfg.margen ?? 25); set('pv-com', 3); set('pv-mtipo', 'neto'); set('pv-dmodo', 'precio');
   set('pv-iva', cfg.iva ?? 21); set('pv-iibb', cfg.iibb ?? 3); set('pv-dc', cfg.dc ?? 1.2);
   set('pv-gan', cfg.gan ?? 35); set('pv-banco', cfg.banco ?? 0.6);
   if (tcOficial > 1) set('pv-tc', tcOficial.toFixed(2));
   pvVendSel(); pvRender(); pvCalc();
 }
-function pvAddItem() { pvItems.push({ desc: '', cant: 1, costo: 0 }); pvRender(); pvCalc(); }
-function pvDelItem(i) { pvItems.splice(i, 1); if (!pvItems.length) pvItems.push({ desc: '', cant: 1, costo: 0 }); pvRender(); pvCalc(); }
+function pvAddItem() { pvItems.push({ desc: '', cant: 1, costo: 0, descPct: 0, margen: null }); pvRender(); pvCalc(); }
+function pvDelItem(i) { pvItems.splice(i, 1); if (!pvItems.length) pvItems.push({ desc: '', cant: 1, costo: 0, descPct: 0, margen: null }); pvRender(); pvCalc(); }
 function pvSet(i, k, v) {
-  pvItems[i][k] = k === 'desc' ? v : (parseFloat(v) || 0);
+  if (k === 'desc') pvItems[i][k] = v;
+  else if (k === 'margen') pvItems[i][k] = (v === '' || isNaN(parseFloat(v))) ? null : parseFloat(v);
+  else pvItems[i][k] = parseFloat(v) || 0;
   pvCalc();
 }
 function pvRender() {
@@ -2470,8 +2472,11 @@ function pvRender() {
       <input type="text" placeholder="Descripción del producto" value="${(it.desc || '').replace(/"/g, '&quot;')}" oninput="pvSet(${i},'desc',this.value)">
       <input type="number" min="0" step="any" value="${it.cant}" oninput="pvSet(${i},'cant',this.value)">
       <input type="number" min="0" step="any" value="${it.costo || ''}" placeholder="0" oninput="pvSet(${i},'costo',this.value)">
+      <input type="number" min="0" max="99" step="any" value="${it.descPct || ''}" placeholder="0" oninput="pvSet(${i},'descPct',this.value)">
+      <input type="number" step="any" value="${it.margen ?? ''}" placeholder="general" oninput="pvSet(${i},'margen',this.value)">
       <div class="pv-c" id="pv-pu-${i}">—</div>
       <div class="pv-c" id="pv-st-${i}">—</div>
+      <div class="pv-c" id="pv-nt-${i}" style="font-size:12px;">—</div>
       <button class="btn btn-s btn-d" onclick="pvDelItem(${i})">×</button>
     </div>`).join('');
 }
@@ -2488,25 +2493,46 @@ function pvCalc() {
   const tc = gv('pv-tc') || tcOficial || 1;
   const iva = gv('pv-iva'), iibb = gv('pv-iibb'), dc = gv('pv-dc'), gan = gv('pv-gan'), banco = gv('pv-banco');
   const margen = gv('pv-margen');
+  const mtipo = gs('pv-mtipo') || 'neto', dmodo = gs('pv-dmodo') || 'precio';
   const vend = gs('pv-vend');
   const comPct = vend ? gv('pv-com') : 0;
   const t = p100(iibb + (dc + banco) * (1 + p100(iva))), g = p100(gan), c = p100(comPct), m = p100(margen);  // Déb/Créd y bancarios sobre el cobro con IVA
   const den = (1 - g) * (1 - t) - c;
   const warn = document.getElementById('pv-warn');
-  let k = 0;
-  if (den > 0.05) { k = (m + 1 - g) / den; if (warn) warn.style.display = 'none'; }
-  else if (warn) { warn.style.display = ''; warn.textContent = 'Comisión + impuestos demasiado altos: no se puede calcular el precio.'; }
+  let denOk = den > 0.05;
+  if (warn) {
+    if (mtipo === 'neto' && !denOk) { warn.style.display = ''; warn.textContent = 'Comisión + impuestos demasiado altos: no se puede calcular el precio.'; }
+    else warn.style.display = 'none';
+  }
+  // factor de precio sobre el costo para un margen dado (según el tipo de margen elegido)
+  const kDe = mp => mtipo === 'bruto' ? 1 + p100(mp) : (denOk ? (p100(mp) + 1 - g) / den : 0);
+  const tipEl = document.getElementById('pv-mtipo-tip');
+  if (tipEl) tipEl.textContent = mtipo === 'bruto' ? 'Precio = costo × (1 + margen). Abajo ves el neto real que te queda.' : 'Lo que queda libre después de impuestos y comisión';
+  const lblEl = document.getElementById('pv-margen-lbl');
+  if (lblEl) lblEl.textContent = mtipo === 'bruto' ? 'Margen bruto general (% sobre costo)' : 'Margen neto general (% sobre costo)';
   const costoArs = x => (x || 0) * (costoMon === 'USD' ? tc : 1) / (ivaMode === 'con_credito' ? 1 + p100(iva) : 1);
   let cTot = 0, totDisp = 0;
+  let cLista = 0;
   const lines = pvItems.map((it, i) => {
-    const cu = costoArs(it.costo);
-    const pu = mon === 'USD' ? Math.round(cu * k / tc * 100) / 100 : Math.round(cu * k);
+    const dsc = Math.min(99, Math.max(0, it.descPct || 0)) / 100;
+    const cuLista = costoArs(it.costo);
+    const cu = cuLista * (1 - dsc);                       // costo real, con el descuento especial
+    const mItem = (it.margen === null || it.margen === undefined || it.margen === '') ? margen : it.margen;
+    const base = dmodo === 'ganancia' ? cuLista : cu;      // sobre qué costo se arma el precio
+    const k = kDe(mItem);
+    const pu = mon === 'USD' ? Math.round(base * k / tc * 100) / 100 : Math.round(base * k);
     const st = Math.round(pu * (it.cant || 0) * 100) / 100;
-    cTot += cu * (it.cant || 0); totDisp += st;
-    const a = document.getElementById('pv-pu-' + i), b = document.getElementById('pv-st-' + i);
+    const cant = it.cant || 0;
+    cTot += cu * cant; cLista += cuLista * cant; totDisp += st;
+    // utilidad neta real del producto (Ganancias es lineal, por eso se puede repartir)
+    const Pi = st * (mon === 'USD' ? tc : 1), cRealI = cu * cant;
+    const netI = Pi - cRealI - Pi * t - Pi * c - Math.max(0, Pi * (1 - t) - cRealI) * g;
+    const netPct = cRealI > 0 ? netI / cRealI * 100 : null;
+    const a = document.getElementById('pv-pu-' + i), b = document.getElementById('pv-st-' + i), n = document.getElementById('pv-nt-' + i);
     if (a) a.textContent = pu > 0 ? pvFmtM(pu, mon) : '—';
     if (b) b.textContent = st > 0 ? pvFmtM(st, mon) : '—';
-    return { desc: it.desc, cant: it.cant, costo: it.costo, pu, st };
+    if (n) n.textContent = (netPct !== null && st > 0) ? netPct.toFixed(1) + '%' : '—';
+    return { desc: it.desc, cant: it.cant, costo: it.costo, descPct: it.descPct || 0, margen: (it.margen === undefined ? null : it.margen), netoPct: netPct, pu, st };
   });
   const ivaDisp = Math.round(totDisp * p100(iva) * 100) / 100;
   const conIva = totDisp + ivaDisp;
@@ -2520,24 +2546,27 @@ function pvCalc() {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set('pv-r-costo', A(cTot)); set('pv-r-total', pvFmtM(totDisp, mon));
   set('pv-r-iva', pvFmtM(ivaDisp, mon)); set('pv-r-coniva', pvFmtM(conIva, mon));
-  set('pv-r-util', A(util)); set('pv-r-utilpct', cTot > 0 ? (util / cTot * 100).toFixed(1) + '% sobre costo' : '');
+  set('pv-r-util', A(util)); set('pv-r-utilpct', cTot > 0 ? '· margen neto real ' + (util / cTot * 100).toFixed(1) + '% sobre costo' : '');
   set('pv-lbl-iva', 'IVA (' + iva + '%)');
   set('pv-r-eq', mon === 'USD' ? 'Equivalente en pesos (TC $' + tc.toFixed(2) + '): ' + fmt(P * (1 + p100(iva))) : '');
   const bd = document.getElementById('pv-bd');
   if (bd) {
     const row = (l, v, col) => `<div class="tr"><span style="color:var(--muted);">${l}</span><span style="font-family:'DM Mono',monospace;${col ? 'color:' + col + ';' : ''}">${v}</span></div>`;
     bd.innerHTML = cTot > 0 ? [
+      cLista - cTot > 0.5 ? row('Costo de lista', A(cLista)) : '',
+      cLista - cTot > 0.5 ? row('Descuentos especiales sobre el costo', '− ' + A(cLista - cTot), 'var(--green)') : '',
       row('Costo de los productos', A(cTot)),
+      row('Margen bruto (precio sin IVA − costo)', A(P - cTot) + ' · ' + (cTot > 0 ? ((P - cTot) / cTot * 100).toFixed(1) : '0') + '% sobre costo'),
       row(`IIBB ${iibb}%`, A(impIIBB), 'var(--red)'),
       row(`Déb/Créd ${dc}%`, A(impDC), 'var(--red)'),
       row(`Gs. bancarios ${banco}%`, A(impBanco), 'var(--red)'),
       comPct > 0 ? row(`Comisión ${vend} ${comPct}%`, A(comision), 'var(--red)') : '',
       row(`Ganancias ${gan}% (sobre la utilidad)`, A(impGan), 'var(--red)'),
-      row('Utilidad neta', A(util), 'var(--green)')
+      row('Utilidad neta (margen neto real ' + (cTot > 0 ? (util / cTot * 100).toFixed(1) : '0') + '% sobre costo)', A(util), 'var(--green)')
     ].join('') : '<div style="color:var(--muted);font-size:13px;">Cargá productos y costos para ver el desglose.</div>';
   }
-  return { mon, costoMon, ivaMode, tc, iva, iibb, dc, gan, banco, margen, vend, comPct, lines,
-    cDirec: cTot, totDisp, ivaDisp, conIva, precFinal: P, impIVA: P * p100(iva), precConIVA: P * (1 + p100(iva)),
+  return { mon, costoMon, ivaMode, tc, iva, iibb, dc, gan, banco, margen, mtipo, dmodo, vend, comPct, lines,
+    cLista, cDirec: cTot, totDisp, ivaDisp, conIva, precFinal: P, impIVA: P * p100(iva), precConIVA: P * (1 + p100(iva)),
     util, comision, impIIBB, impDC, impBanco, impGan, totImpSinIVA: totImp };
 }
 function pvGuardar(silent) {
@@ -2547,7 +2576,7 @@ function pvGuardar(silent) {
   const base = {
     tipo: 'producto', nombre: gs('pv-nombre') || 'Oferta de productos', cliente: gs('pv-cliente'),
     moneda: d.mon, tc: d.tc, costoMon: d.costoMon, ivaMode: d.ivaMode,
-    items: validos, margen: d.margen, vendedor: d.vend, comPct: d.comPct,
+    items: validos, margen: d.margen, mtipo: d.mtipo, dmodo: d.dmodo, cLista: d.cLista, vendedor: d.vend, comPct: d.comPct,
     iva: d.iva, iibb: d.iibb, dc: d.dc, gan: d.gan, banco: d.banco,
     validez: gv('pv-validez') || 15, pago: gs('pv-pago'), plazo: gs('pv-plazo'), obs: gs('pv-obs'),
     totDisp: d.totDisp, ivaDisp: d.ivaDisp, conIva: d.conIva,
@@ -2578,16 +2607,201 @@ function pvCargar(id) {
   goTo('p-cotizador', document.querySelector('.nb[onclick*="p-cotizador"]'));
   cotTab('prod', document.getElementById('cot-tab-prod'));
   pvSavedId = q.id;
-  pvItems = q.items.map(l => ({ desc: l.desc, cant: l.cant, costo: l.costo }));
+  pvItems = q.items.map(l => ({ desc: l.desc, cant: l.cant, costo: l.costo, descPct: l.descPct || 0, margen: (l.margen === undefined ? null : l.margen) }));
   const set = (i, v) => { const el = document.getElementById(i); if (el) el.value = v ?? ''; };
   set('pv-cliente', q.cliente); set('pv-nombre', q.nombre); set('pv-obs', q.obs);
   set('pv-validez', q.validez); set('pv-plazo', q.plazo); set('pv-pago', q.pago);
   set('pv-moneda', q.moneda); set('pv-costomon', q.costoMon); set('pv-ivamode', q.ivaMode); set('pv-tc', q.tc);
-  set('pv-margen', q.margen); set('pv-com', q.comPct || 3);
+  set('pv-margen', q.margen); set('pv-com', q.comPct || 3); set('pv-mtipo', q.mtipo || 'neto'); set('pv-dmodo', q.dmodo || 'precio');
   set('pv-iva', q.iva); set('pv-iibb', q.iibb); set('pv-dc', q.dc); set('pv-gan', q.gan); set('pv-banco', q.banco);
   pvVendSel(); set('pv-vend', q.vendedor); pvOnVend();
   pvRender(); pvCalc();
 }
+// ═══════════════════════════════════════════════════════════
+// OFERTA EN WORD (.docx) — formato "Propuesta técnica y económica"
+// Genera el archivo sin librerías externas (zip sin compresión + OOXML).
+// ═══════════════════════════════════════════════════════════
+const DOCX_EMPRESA = {
+  firmante: 'Gabriel Bottino',
+  domicilio: 'Oscar Natalio Bonavena 1364 – Nueva Pompeya – CABA',
+  tel: '(011) 1130218905',
+  mail: 'cotizaciones@ingbottino.com'
+};
+
+function docxCrc32(buf) {
+  let t = docxCrc32.t;
+  if (!t) { t = docxCrc32.t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = t[(c ^ buf[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function docxZip(files) {            // files: [{name, data(Uint8Array)}]  → Uint8Array (zip, método "store")
+  const enc = new TextEncoder(); const parts = []; const central = []; let offset = 0;
+  const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  files.forEach(f => {
+    const name = enc.encode(f.name), crc = docxCrc32(f.data), size = f.data.length;
+    const local = new Uint8Array([0x50, 0x4b, 3, 4, 20, 0, 0, 8, 0, 0, 0, 0, 0x21, 0, ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), 0, 0]);
+    parts.push(local, name, f.data);
+    central.push(new Uint8Array([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 8, 0, 0, 0, 0, 0x21, 0, ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...u32(offset)]), name);
+    offset += local.length + name.length + size;
+  });
+  const cdSize = central.reduce((s, x) => s + x.length, 0);
+  const end = new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), 0, 0]);
+  const all = [...parts, ...central, end]; const out = new Uint8Array(all.reduce((s, x) => s + x.length, 0));
+  let o = 0; all.forEach(x => { out.set(x, o); o += x.length; }); return out;
+}
+function docxImgInfo(bytes) {          // tipo y tamaño (px) de PNG / JPEG
+  if (bytes[0] === 0x89 && bytes[1] === 0x50) return { ext: 'png', w: (bytes[16] << 24 | bytes[17] << 16 | bytes[18] << 8 | bytes[19]) >>> 0, h: (bytes[20] << 24 | bytes[21] << 16 | bytes[22] << 8 | bytes[23]) >>> 0 };
+  if (bytes[0] === 0xFF && bytes[1] === 0xD8) {
+    let i = 2;
+    while (i < bytes.length) {
+      if (bytes[i] !== 0xFF) { i++; continue; }
+      const m = bytes[i + 1], len = bytes[i + 2] << 8 | bytes[i + 3];
+      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { ext: 'jpg', h: bytes[i + 5] << 8 | bytes[i + 6], w: bytes[i + 7] << 8 | bytes[i + 8] };
+      i += 2 + len;
+    }
+  }
+  return null;
+}
+function docxB64ToBytes(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+
+function pvDocxXml(q, logo) {        // logo: {ext, w, h} | null
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.u ? '<w:u w:val="single"/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ''}<w:lang w:val="es-ES"/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
+  const para = (runs, o = {}) => `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ''}${o.keep ? '<w:keepNext/>' : ''}<w:spacing${o.before != null ? ` w:before="${o.before}"` : ''}${o.after != null ? ` w:after="${o.after}"` : ''}/>${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}</w:pPr>${runs}</w:p>`;
+  const txt = (t, o = {}) => para(run(t, o.r || {}), o);
+  const h = t => para(run(t, { color: '2E74B5', sz: 22 }), { before: 200, keep: true });
+  const bullet = (runs) => para(runs, { style: 'Listaconvietas', after: 40, jc: 'both' });
+  const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  let fechaTxt;
+  if (q.fechaISO && /^\d{4}-\d{2}-\d{2}/.test(q.fechaISO)) { const [y, m, d] = q.fechaISO.slice(0, 10).split('-').map(Number); fechaTxt = `Buenos Aires, ${d} de ${meses[m - 1]} de ${y}`; }
+  else { const n = new Date(); fechaTxt = `Buenos Aires, ${n.getDate()} de ${meses[n.getMonth()]} de ${n.getFullYear()}`; }
+  const mon = q.moneda === 'USD' ? 'USD' : '$';
+  const num = n => (n || 0).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const cliente = q.cliente || '';
+  const refTxt = [q.numero, q.nombre].filter(Boolean).join(' – ');
+  const img = (rid, cx, id, name) => `<w:r><w:rPr><w:noProof/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx[0]}" cy="${cx[1]}"/><wp:docPr id="${id}" name="${name}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx[0]}" cy="${cx[1]}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  const size = (wEmu) => logo ? [wEmu, Math.round(wEmu * logo.h / logo.w)] : [wEmu, wEmu];
+
+  let b = '';
+  // ── Portada ──
+  b += `<w:p><w:pPr><w:spacing w:after="800"/></w:pPr></w:p>`;
+  b += txt('PROPUESTA TECNICA Y ECONOMICA', { after: 360, jc: 'center', r: { color: '2E74B5', sz: 28 } });
+  b += txt('At.: Sres.', { after: 200, jc: 'center', r: { sz: 16 } });
+  if (cliente) b += txt(cliente, { after: 200, jc: 'center', r: { sz: 26 } });
+  if (q.numero) b += txt(q.numero, { after: 160, jc: 'center', r: { sz: 26 } });
+  if (q.nombre) b += txt(q.nombre, { after: 280, jc: 'center', r: { sz: 21 } });
+  b += txt(fechaTxt, { after: 280, jc: 'center', r: { sz: 16 } });
+  b += `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${logo ? img('rId8', size(2736000), 1, 'Logo') : ''}<w:r><w:br w:type="page"/></w:r></w:p>`;
+  // ── Carta ──
+  b += txt(fechaTxt, { after: 200, jc: 'right' });
+  b += txt('Señores', { after: 0 });
+  if (cliente) b += txt(cliente, { after: 0 });
+  b += txt('Ref.: ' + refTxt, { after: 200 });
+  b += txt('Estimados:', {});
+  const prov = q.nombre ? `la provisión de ${q.nombre}` : 'la provisión de los productos detallados en la presente';
+  b += txt(`Nos dirigimos a Uds. para presentar nuestra oferta por ${prov}, conforme al alcance y las condiciones que se indican a continuación.`, { jc: 'both' });
+  // 1. Alcance
+  b += h('1. ALCANCE');
+  b += txt('Nuestro alcance incluye la provisión de los siguientes ítems:', {});
+  (q.items || []).forEach(l => { b += bullet(run(`${num(l.cant)} × ${l.desc}`)); });
+  // 2. Exclusiones
+  b += h('2. EXCLUSIONES');
+  b += txt('Nuestro alcance excluye los siguientes ítems:', {});
+  b += bullet(run('Accesorios, instalación, puesta en marcha u otros ítems no indicados en el punto 1.'));
+  // 3. Plazos
+  b += h('3. PLAZOS');
+  const plazo = (q.plazo || '').trim();
+  b += txt(!plazo || /conven/i.test(plazo)
+    ? 'El plazo de entrega será a convenir, a partir de la recepción de la Orden de Compra y la acreditación del pago.'
+    : `El plazo de entrega es de ${plazo} a partir de la recepción de la Orden de Compra y la acreditación del pago. Cualquier demora en dichas condiciones desplazará la fecha de entrega en igual medida.`, { jc: 'both' });
+  // 4. Propuesta económica
+  b += h('4. PROPUESTA ECONÓMICA');
+  const W = [1019, 4547, 2000, 2000];
+  const cell = (t, w, o = {}) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:after="20"/>${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}</w:pPr>${t === '' ? '' : run(t, { b: o.b })}</w:p></w:tc>`;
+  const row = cells => `<w:tr><w:trPr><w:cantSplit/><w:jc w:val="center"/></w:trPr>${cells}</w:tr>`;
+  let tbl = `<w:tbl><w:tblPr><w:tblStyle w:val="Tablaconcuadrcula"/><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>${W.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
+  tbl += row(cell('Cantidad', W[0], { fill: 'D9D9D9', b: 1, jc: 'center' }) + cell('Producto', W[1], { fill: 'D9D9D9', b: 1, jc: 'center' }) + cell('Precio unit. ' + mon, W[2], { fill: 'D9D9D9', b: 1, jc: 'center' }) + cell('Precio total ' + mon, W[3], { fill: 'D9D9D9', b: 1, jc: 'center' }));
+  (q.items || []).forEach(l => { tbl += row(cell(num(l.cant), W[0], { jc: 'center' }) + cell(l.desc, W[1]) + cell(num(l.pu), W[2], { jc: 'center' }) + cell(num(l.st), W[3], { jc: 'center' })); });
+  tbl += row(cell('', W[0]) + cell('TOTAL NETO', W[1], { b: 1, jc: 'right' }) + cell('', W[2]) + cell(num(q.totDisp), W[3], { b: 1, jc: 'center' }));
+  tbl += `</w:tbl>`;
+  b += tbl;
+  // 5. Aclaraciones
+  b += h('5. ACLARACIONES');
+  b += txt(q.moneda === 'USD' ? 'Valores en dólares estadounidenses, convertibles a pesos argentinos al tipo de cambio oficial (vendedor BNA) a la fecha de pago.' : 'Valores en pesos argentinos.', { jc: 'both' });
+  b += txt('Los importes expresados no incluyen IVA.', { jc: 'both' });
+  if (q.obs) String(q.obs).split(/\n+/).filter(x => x.trim()).forEach(x => { b += txt(x.trim(), { jc: 'both' }); });
+  // 6. Validez
+  b += h('6. VALIDEZ DE LA OFERTA');
+  b += txt(`Esta cotización tiene una vigencia de ${q.validez || 15} días corridos a partir de la fecha de emisión. Transcurrido dicho plazo, por favor consulte la actualización de los valores antes de confirmar la provisión.`, { jc: 'both' });
+  // 7. Pagos
+  b += h('7. ESQUEMA DE PAGOS');
+  b += txt('El esquema de pagos propuesto es el siguiente:', {});
+  b += bullet(run(q.pago || 'A convenir.'));
+  // Cierre
+  b += txt('A la espera que nuestra oferta sea de su conformidad, los saludamos muy atentamente.', { before: 240, after: 280, keep: true });
+  b += txt(DOCX_EMPRESA.firmante, { after: 40, keep: true });
+  if (logo) b += `<w:p><w:pPr><w:keepNext/><w:spacing w:after="80"/></w:pPr>${img('rId8', size(936000), 2, 'Logo firma')}</w:p>`;
+  b += txt(DOCX_EMPRESA.domicilio, {});
+  b += txt('Contacto y Canales de Comunicación', {});
+  b += bullet(run('Tel / Cel: ' + DOCX_EMPRESA.tel));
+  b += bullet(run('Pedidos de cotización: ' + DOCX_EMPRESA.mail));
+
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${b}<w:sectPr><w:headerReference w:type="default" r:id="rId11"/><w:footerReference w:type="default" r:id="rId12"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1134" w:right="1247" w:bottom="1134" w:left="1247" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/></w:sectPr></w:body></w:document>`;
+}
+
+function pvDocxBytes(q, logoBytes) {
+  const enc = new TextEncoder();
+  const info = logoBytes ? docxImgInfo(logoBytes) : null;
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const styles = `${head}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="es-ES" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
+    + `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>`
+    + `<w:style w:type="paragraph" w:styleId="Encabezado"><w:name w:val="header"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="center" w:pos="4680"/><w:tab w:val="right" w:pos="9360"/></w:tabs><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:style>`
+    + `<w:style w:type="paragraph" w:styleId="Piedepgina"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="center" w:pos="4680"/><w:tab w:val="right" w:pos="9360"/></w:tabs><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:style>`
+    + `<w:style w:type="paragraph" w:styleId="Listaconvietas"><w:name w:val="List Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr><w:ind w:left="360" w:hanging="360"/></w:pPr></w:style>`
+    + `<w:style w:type="table" w:default="1" w:styleId="Tablanormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>`
+    + `<w:style w:type="table" w:styleId="Tablaconcuadrcula"><w:name w:val="Table Grid"/><w:basedOn w:val="Tablanormal"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="auto"/></w:tblBorders></w:tblPr></w:style></w:styles>`;
+  const numbering = `${head}<w:numbering ${W}><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`;
+  const header = `${head}<w:hdr ${W} ${R}><w:p><w:pPr><w:pStyle w:val="Encabezado"/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Cambria" w:hAnsi="Cambria"/><w:b/><w:color w:val="1F3A68"/></w:rPr><w:t>BOTTINO INGENIERÍA</w:t></w:r></w:p></w:hdr>`;
+  const footer = `${head}<w:ftr ${W} ${R}><w:p><w:pPr><w:pStyle w:val="Piedepgina"/><w:jc w:val="right"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+  const RT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const rels = `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="${RT}/numbering" Target="numbering.xml"/><Relationship Id="rId3" Type="${RT}/styles" Target="styles.xml"/><Relationship Id="rId11" Type="${RT}/header" Target="header1.xml"/><Relationship Id="rId12" Type="${RT}/footer" Target="footer1.xml"/>${info ? `<Relationship Id="rId8" Type="${RT}/image" Target="media/logo.${info.ext}"/>` : ''}</Relationships>`;
+  const ct = `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`;
+  const root = `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const files = [
+    { name: '[Content_Types].xml', data: enc.encode(ct) },
+    { name: '_rels/.rels', data: enc.encode(root) },
+    { name: 'word/document.xml', data: enc.encode(pvDocxXml(q, info)) },
+    { name: 'word/styles.xml', data: enc.encode(styles) },
+    { name: 'word/numbering.xml', data: enc.encode(numbering) },
+    { name: 'word/header1.xml', data: enc.encode(header) },
+    { name: 'word/footer1.xml', data: enc.encode(footer) },
+    { name: 'word/_rels/document.xml.rels', data: enc.encode(rels) }
+  ];
+  if (info) files.push({ name: 'word/media/logo.' + info.ext, data: logoBytes });
+  return docxZip(files);
+}
+
+async function pvDescargarWord(q) {
+  q = q || pvGuardar(true); if (!q) return;
+  let logoBytes = null;
+  try {
+    if (ST.logoDataUrl && ST.logoDataUrl.indexOf('base64,') > 0) logoBytes = docxB64ToBytes(ST.logoDataUrl.split('base64,')[1]);
+    else { const r = await fetch('/logo.png'); if (r.ok) logoBytes = new Uint8Array(await r.arrayBuffer()); }
+  } catch (e) {}
+  if (logoBytes && !docxImgInfo(logoBytes)) logoBytes = null;       // formato no soportado (ej. webp): sin logo
+  const bytes = pvDocxBytes(q, logoBytes);
+  const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  const a = document.createElement('a');
+  const nom = ((q.numero || 'Oferta') + ' - ' + (q.cliente || q.nombre || '')).replace(/[^A-Za-z0-9ÁÉÍÓÚáéíóúñÑ _.-]/g, '').trim().replace(/\.+$/, '');
+  a.href = URL.createObjectURL(blob); a.download = nom + '.docx';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
 function pvAbrirOferta(q) {
   const html = pvOfertaHtml(q);
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -2654,6 +2868,7 @@ function pvVer(c) {
     </div>
     <div style="display:flex;gap:8px;margin-bottom:1rem;">
       <button class="btn btn-p btn-s" onclick="pvAbrirOferta(ST.cotizaciones.find(x=>x.id==='${c.id}'))">Generar oferta</button>
+      <button class="btn btn-s" onclick="pvDescargarWord(ST.cotizaciones.find(x=>x.id==='${c.id}'))">Descargar Word</button>
       <button class="btn btn-s" onclick="pvCargar('${c.id}')">Editar</button>
     </div>
     ${c.items.map(l => `<div class="ri"><span style="color:var(--muted);">${l.cant} × ${l.desc}</span><span style="font-family:'DM Mono',monospace;">${pvFmtM(l.st, mon)}</span></div>`).join('')}
