@@ -1,4 +1,4 @@
-# Build: 2026-07-17-v2
+# Build: 2026-12-22-v6
 from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 import json, os
@@ -152,6 +152,87 @@ def health():
         return jsonify({'status': 'ok', 'tipo': tipo, 'registros': count, 'html_bytes': len(html.encode())})
     except Exception as e:
         return jsonify({'status': 'error', 'error': str(e)}), 500
+
+
+# ---- Dólar blue (promedio compra/venta), con caché de 10 minutos ----
+_blue_cache = {'t': 0, 'data': None}
+
+def _http_json(url):
+    import urllib.request
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(req, timeout=8) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+@app.route('/api/blue')
+def api_blue():
+    import time
+    force = request.args.get('force') == '1'
+    now = time.time()
+    if not force and _blue_cache['data'] and now - _blue_cache['t'] < 600:
+        return jsonify(_blue_cache['data'])
+    data = None
+    try:
+        d = _http_json('https://dolarapi.com/v1/dolares/blue')
+        c, v = float(d['compra']), float(d['venta'])
+        data = {'ok': True, 'compra': c, 'venta': v, 'prom': round((c + v) / 2, 2),
+                'fecha': d.get('fechaActualizacion'), 'fuente': 'DolarAPI'}
+    except Exception as e:
+        print('[blue] dolarapi fallo:', e)
+    if not data:
+        try:
+            d = _http_json('https://api.bluelytics.com.ar/v2/latest')
+            b = d['blue']
+            data = {'ok': True, 'compra': float(b['value_buy']), 'venta': float(b['value_sell']),
+                    'prom': round(float(b['value_avg']), 2), 'fecha': d.get('last_update'), 'fuente': 'Bluelytics'}
+        except Exception as e:
+            print('[blue] bluelytics fallo:', e)
+    if data:
+        _blue_cache['t'] = now
+        _blue_cache['data'] = data
+        return jsonify(data)
+    if _blue_cache['data']:
+        return jsonify(_blue_cache['data'])
+    return jsonify({'ok': False})
+
+
+# ---- Historial del dólar blue (promedio compra/venta por día), caché 6 hs ----
+_hist_cache = {'t': 0, 'data': None}
+
+@app.route('/api/blue-hist')
+def api_blue_hist():
+    import time
+    desde = request.args.get('desde', '2025-01-01')
+    now = time.time()
+    if not (_hist_cache['data'] and now - _hist_cache['t'] < 21600):
+        data = {}
+        try:
+            arr = _http_json('https://api.bluelytics.com.ar/v2/evolution.json')
+            for x in arr:
+                if str(x.get('source', '')).lower() != 'blue':
+                    continue
+                f = str(x.get('date', ''))[:10]
+                b, s_ = float(x.get('value_buy') or 0), float(x.get('value_sell') or 0)
+                if f and b > 0 and s_ > 0:
+                    data[f] = round((b + s_) / 2, 2)
+        except Exception as e:
+            print('[blue-hist] bluelytics fallo:', e)
+        if not data:
+            try:
+                arr = _http_json('https://api.argentinadatos.com/v1/cotizaciones/dolares/blue')
+                for x in arr:
+                    f = str(x.get('fecha', ''))[:10]
+                    b, s_ = float(x.get('compra') or 0), float(x.get('venta') or 0)
+                    if f and b > 0 and s_ > 0:
+                        data[f] = round((b + s_) / 2, 2)
+            except Exception as e:
+                print('[blue-hist] argentinadatos fallo:', e)
+        if data:
+            _hist_cache['t'] = now
+            _hist_cache['data'] = data
+    data = _hist_cache['data']
+    if not data:
+        return jsonify({'ok': False})
+    return jsonify({'ok': True, 'hist': {k: v for k, v in data.items() if k >= desde}})
 
 # In-memory PDF storage
 _pdf_store = {}
